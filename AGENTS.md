@@ -70,7 +70,12 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
   Repair in Settings and the menu bar. Keep that path when changing setup code.
 - **Drag detection** (`FileDragDetector`): a global mouse monitor only wakes the check; a change of the drag
   pasteboard holding file URLs decides. Mouse monitors need no permission, keyboard monitors would: don't
-  add one. The drop panel never activates, so the drag's source app stays frontmost. Finder's
+  add one. A finger drag on a touch screen sends no mouse events, so a timer also watches the drag
+  pasteboard (a change with no button down) and the window list's dragging-level window marks how long it
+  lasts. Touches reach only an app's own gesture recognizers, never event monitors or
+  `pressedMouseButtons` (TN3212), so where a finger drag began is unknown without a permission: the panel
+  goes beside Finder's front window while Finder is active, which misplaces drags from the Desktop or a
+  back window. Don't add a permission (an event tap) to fix that. The drop panel never activates, so the drag's source app stays frontmost. Finder's
   window frame comes from the window list (`FinderWindows`), which needs no permission; never ask Finder
   through Apple events for it.
 - **Menus are rebuilt when opened** from settings and the installed-apps snapshot; don't cache menu state

@@ -39,7 +39,9 @@ Chinese, following the system language.
 
 - **Finder context menu and toolbar button**, with your chosen items and an optional Exopen submenu.
 - **Drag and drop**: while you drag files, the items appear beside the Finder window; drop the files on one
-  to open them there. No permission needed.
+  to open them there. Finger drags on a touch screen work too: their items appear beside Finder's front
+  window while Finder is active, since macOS doesn't tell other apps where a touch began. No permission
+  needed.
 - **Menu bar menu** with the default apps and every installed app.
 - **Global shortcuts** for the default terminal, the default editor and Copy Path, optionally only while
   Finder is active.

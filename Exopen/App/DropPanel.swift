@@ -9,19 +9,43 @@ import SwiftUI
 /// A global monitor sees mouse drags of every kind (windows, text, files), so it only wakes the check. The
 /// drag pasteboard decides: every drag that carries data writes to it, so a change since the mouse went
 /// down, holding file URLs, is a file drag. Checked on a real Mac, December 2026.
+///
+/// A finger drag on a touch screen sends no mouse events at all, moves no cursor and presses no button:
+/// only the drag pasteboard changes. So a timer also watches the pasteboard, and a change with no button
+/// down is a finger drag. It lasts while the window server shows its dragging window
+/// (`FinderWindows.isDragShowing`). Touches reach only an app's own gesture recognizers, never event
+/// monitors (TN3212), so a finger drag's starting point is unknown. Checked on a Mac with a touch screen,
+/// December 2026.
 @MainActor
 final class FileDragDetector {
-    /// The dragged files, and where the drag began (AppKit screen coordinates).
-    var onStart: ([URL], CGPoint) -> Void = { _, _ in }
+    /// The dragged files, and where the drag began (AppKit screen coordinates); `nil` for a finger drag,
+    /// which leaves the cursor where it was.
+    var onStart: ([URL], CGPoint?) -> Void = { _, _ in }
     var onEnd: () -> Void = {}
 
+    /// How often the pasteboard is checked for finger drags, and how long a finger drag may go without
+    /// its dragging window before it counts as over (the window appears just after the pasteboard change).
+    private static let pollInterval: TimeInterval = 0.1
+    private static let dragWindowGrace: TimeInterval = 1
+
     private var monitors: [Any] = []
+    private var timer: Timer?
     private var countAtMouseDown = 0
     private var mouseDownLocation = CGPoint.zero
     private var isDragging = false
+    private var polledCount = 0
+    /// While a finger drag lasts: when it began, and whether its dragging window has been seen.
+    private var touchDrag: (start: Date, sawWindow: Bool)?
 
     func start() {
         guard monitors.isEmpty else { return }
+        polledCount = NSPasteboard(name: .drag).changeCount
+        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { _ in
+            MainActor.assumeIsolated { self.poll() }
+        }
+        timer.tolerance = Self.pollInterval / 2
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
         let down = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { _ in
             MainActor.assumeIsolated { self.mouseDown() }
         }
@@ -37,7 +61,31 @@ final class FileDragDetector {
     func stop() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
-        if isDragging { mouseUp() }
+        timer?.invalidate()
+        timer = nil
+        if isDragging { end() }
+    }
+
+    /// Finger drags: a pasteboard change with no mouse button down starts one (a mouse drag holds the
+    /// button and is left to the monitors); the dragging window going away ends it.
+    private func poll() {
+        if let drag = touchDrag {
+            if FinderWindows.isDragShowing {
+                touchDrag?.sawWindow = true
+            } else if drag.sawWindow || Date().timeIntervalSince(drag.start) > Self.dragWindowGrace {
+                end()
+            }
+            return
+        }
+        let pasteboard = NSPasteboard(name: .drag)
+        guard pasteboard.changeCount != polledCount else { return }
+        polledCount = pasteboard.changeCount
+        guard !isDragging, NSEvent.pressedMouseButtons == 0 else { return }
+        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        guard !urls.isEmpty else { return }
+        isDragging = true
+        touchDrag = (Date(), FinderWindows.isDragShowing)
+        onStart(urls, nil)
     }
 
     private func mouseDown() {
@@ -57,8 +105,15 @@ final class FileDragDetector {
     }
 
     private func mouseUp() {
+        // A tap during a finger drag is not its end.
+        guard touchDrag == nil else { return }
+        end()
+    }
+
+    private func end() {
         guard isDragging else { return }
         isDragging = false
+        touchDrag = nil
         onEnd()
     }
 }
@@ -88,7 +143,7 @@ final class DropPanelController {
         if model.settings.showsDropPanel { detector.start() } else { detector.stop() }
     }
 
-    private func show(dragFrom origin: CGPoint) {
+    private func show(dragFrom origin: CGPoint?) {
         generation += 1
         let entries = model.menuEntries()
         guard !entries.isEmpty else { return }
@@ -102,9 +157,11 @@ final class DropPanelController {
         let size = panel.contentView?.fittingSize ?? .zero
         // A drag out of a Finder window: beside that window (inside it where the screen ends). Any other
         // drag, from the Desktop or another app: the bottom-right corner of its screen, clear of the Dock.
-        let window = FinderWindows.frame(at: origin)
+        // A finger drag has no known origin: beside Finder's front window while Finder is active, otherwise
+        // the corner of the main screen.
+        let window = origin.map(FinderWindows.frame(at:)) ?? FinderWindows.frontFrame()
         let anchor = window.map { CGPoint(x: $0.midX, y: $0.midY) } ?? origin
-        let screen = NSScreen.screens.first { $0.frame.contains(anchor) } ?? NSScreen.main
+        let screen = anchor.flatMap { point in NSScreen.screens.first { $0.frame.contains(point) } } ?? NSScreen.main
         let frame = DropPanelPlacement.frame(size: size, finderWindow: window, screen: screen?.visibleFrame ?? .zero)
         panel.setFrame(frame, display: true)
         panel.alphaValue = 0

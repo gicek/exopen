@@ -78,20 +78,44 @@ public enum FinderWindows {
     /// but below the normal window layer).
     @MainActor
     public static func frame(at point: CGPoint) -> CGRect? {
-        guard let finder = NSRunningApplication.runningApplications(withBundleIdentifier: FinderSelection.finderBundleIdentifier).first,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+        guard let finder = NSRunningApplication.runningApplications(withBundleIdentifier: FinderSelection.finderBundleIdentifier).first
         else { return nil }
         // Front to back: the first normal window containing the point is the one the user sees there.
-        for info in windows {
+        guard let window = normalWindows().first(where: { $0.frame.contains(point) }) else { return nil }
+        return window.owner == finder.processIdentifier ? window.frame : nil
+    }
+
+    /// The frame of Finder's front window, in AppKit screen coordinates, while Finder is the active app;
+    /// otherwise `nil`. For a drag whose starting point isn't known (a finger drag leaves the cursor where it
+    /// was): one that begins while Finder is active most likely comes from its front window.
+    @MainActor
+    public static func frontFrame() -> CGRect? {
+        guard let finder = NSWorkspace.shared.frontmostApplication,
+              finder.bundleIdentifier == FinderSelection.finderBundleIdentifier
+        else { return nil }
+        return normalWindows().first { $0.owner == finder.processIdentifier }?.frame
+    }
+
+    /// The on-screen windows of the normal layer, front to back, in AppKit screen coordinates.
+    @MainActor
+    private static func normalWindows() -> [(owner: pid_t, frame: CGRect)] {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return windows.compactMap { info in
             guard info[kCGWindowLayer as String] as? Int == 0,
+                  let owner = info[kCGWindowOwnerPID as String] as? pid_t,
                   let bounds = info[kCGWindowBounds as String] as? NSDictionary,
                   let windowListRect = CGRect(dictionaryRepresentation: bounds)
-            else { continue }
-            let rect = appKitRect(fromWindowList: windowListRect)
-            guard rect.contains(point) else { continue }
-            return info[kCGWindowOwnerPID as String] as? pid_t == finder.processIdentifier ? rect : nil
+            else { return nil }
+            return (owner, appKitRect(fromWindowList: windowListRect))
         }
-        return nil
+    }
+
+    /// Whether a drag is on screen: while one lasts, the window server shows a window at the dragging level
+    /// (a finger drag on a touch screen draws it across the whole screen). Needs no permission.
+    public static var isDragShowing: Bool {
+        let level = Int(CGWindowLevelForKey(.draggingWindow))
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return windows.contains { $0[kCGWindowLayer as String] as? Int == level }
     }
 
     /// The window list measures from the top left of the main display, AppKit from its bottom left.
