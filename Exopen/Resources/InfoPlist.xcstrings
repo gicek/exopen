@@ -1,22 +1,22 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "NSAppleEventsUsageDescription": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exopen asks Finder for the selected items, and drives Terminal and iTerm2 to run your commands."
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exopen asks Finder for the selected items, and drives Terminal and iTerm2 to run your commands."
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exopen 需要向访达获取选中的项目，并控制终端和 iTerm2 运行你的命令。"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exopen 需要向访达获取选中的项目，并控制终端和 iTerm2 运行你的命令。"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

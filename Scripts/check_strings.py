@@ -2,10 +2,14 @@
 """Checks the string catalogs against the strings the compiler extracted from the code.
 
 Run after a Debug build (make check does both). Fails when a string in the code has no entry in its
-target's catalog, or an entry has no zh-Hans translation (unless marked "Don't translate"). Lists
-catalog entries the code no longer uses, without failing.
+target's catalog, an entry lacks a translation into one of `languages` (unless marked "Don't
+translate"), or a catalog isn't written the way Xcode writes it. Lists catalog entries the code no
+longer uses, without failing.
 
-    Scripts/check_strings.py [derived-data-path]
+    Scripts/check_strings.py [--fix] [derived-data-path]
+
+--fix rewrites the catalogs in Xcode's format first, so that a catalog edited by a script and then
+opened in Xcode doesn't turn into a diff of the whole file.
 """
 import glob
 import json
@@ -13,15 +17,52 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-derived = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "build/DerivedData"
+args = sys.argv[1:]
+fix = "--fix" in args
+args = [arg for arg in args if arg != "--fix"]
+derived = Path(args[0]) if args else root / "build/DerivedData"
 intermediates = derived / "Build/Intermediates.noindex/Exopen.build/Debug"
 targets = {
     "Exopen": root / "Exopen/Resources/Localizable.xcstrings",
     "ExopenFinderExtension": root / "FinderExtension/Localizable.xcstrings",
 }
+catalogs = [*targets.values(), root / "Exopen/Resources/InfoPlist.xcstrings"]
+# Every language the app ships besides the source language, en.
 languages = ["zh-Hans"]
 
+
+def xcode_json(value, level=0):
+    """JSON as Xcode writes a string catalog: keys sorted, two-space indent, `"key" : value`, an empty
+    object as `{`, a blank line and `}`, and no newline at the end. Checked byte for byte against the
+    output of `xcrun xcstringstool sync`."""
+    pad = "  " * level
+    if isinstance(value, dict):
+        if not value:
+            return "{\n\n" + pad + "}"
+        items = [f"{pad}  {json.dumps(key, ensure_ascii=False)} : {xcode_json(item, level + 1)}"
+                 for key, item in sorted(value.items())]
+        return "{\n" + ",\n".join(items) + "\n" + pad + "}"
+    if isinstance(value, list):
+        if not value:
+            return "[\n\n" + pad + "]"
+        return "[\n" + ",\n".join(pad + "  " + xcode_json(item, level + 1) for item in value) + "\n" + pad + "]"
+    return json.dumps(value, ensure_ascii=False)
+
+
 failed = False
+for catalog_path in catalogs:
+    text = catalog_path.read_text(encoding="utf-8")
+    formatted = xcode_json(json.loads(text))
+    if text == formatted:
+        continue
+    name = catalog_path.relative_to(root)
+    if fix:
+        catalog_path.write_text(formatted, encoding="utf-8")
+        print(f"==> Rewrote {name} in Xcode's format")
+    else:
+        print(f"error: {name} isn't in Xcode's format; run Scripts/check_strings.py --fix")
+        failed = True
+
 for target, catalog_path in targets.items():
     files = glob.glob(str(intermediates / f"{target}.build/**/*.stringsdata"), recursive=True)
     if not files:
