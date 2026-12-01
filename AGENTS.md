@@ -88,6 +88,9 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
   Crops never include the Finder sidebar or anything else personal: take them right of the sidebar, and
   never commit the full screenshots. The toolbar animation's coordinates (`ToolbarAnimation`) are in the
   crops' pixels; a retaken crop must keep the toolbar at y = 35 px.
+- README screenshots live in `docs/screenshots`, named for what they show (`context-menu.png`), in English
+  and with metadata stripped. Like the guide's crops, they show nothing personal: no user name, home
+  folder or private file names.
 - `make onboarding` renders every guide page and animation frames to `build/onboarding` (Debug builds
   only); check them there after changing the guide.
 

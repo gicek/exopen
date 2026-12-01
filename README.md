@@ -7,7 +7,16 @@ Exopen knows 50 terminals, editors and agent apps out of the box, from Terminal,
 Code, Cursor, Zed, the JetBrains IDEs, ChatGPT and Claude. It finds installed apps it doesn't know, and adding
 one takes a single catalog entry or a few clicks in Settings.
 
+<p align="center">
+  <img src="docs/screenshots/toolbar-menu.png" width="640"
+       alt="The Exopen button in the Finder toolbar, with its menu: Open in Terminal, Open in Zed, Open in Typora and Copy Path">
+</p>
+
 ## Features
+
+| Finder context menu | Drag and drop |
+| --- | --- |
+| <img src="docs/screenshots/context-menu.png" width="420" alt="Exopen's items at the end of the Finder context menu: Open in Terminal, Open in Zed, Open in Typora and Copy Path"> | <img src="docs/screenshots/drag-and-drop.png" width="420" alt="While a file is dragged, Exopen's apps appear in a column beside the Finder window, ready to drop the file on"> |
 
 - **Finder context menu and toolbar button** through a Finder Sync extension.
 - **Drag and drop**: while you drag files, the Finder menu's items appear in a column beside the Finder
