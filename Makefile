@@ -27,7 +27,7 @@ DERIVED_PLUGINS := $(DERIVED_DATA)/Build/Products/Debug/Exopen.app/Contents/Plug
 UNREGISTER_DERIVED = pluginkit -r $(DERIVED_PLUGINS)/ExopenFinderExtension.appex 2>/dev/null; \
 	rm -rf $(DERIVED_PLUGINS); Scripts/unregister_apps.sh $(DERIVED_DATA)
 
-.PHONY: help project open build run fresh onboarding test check marks release dist logs clean
+.PHONY: help project open build run fresh onboarding test check marks release dist publish logs clean
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^##@/ { printf "\n%s\n", substr($$0, 5) } \
@@ -87,8 +87,11 @@ marks: ## Regenerate the logo, menu bar and toolbar images and the app icons (Sc
 release: test ## Signed, not notarized app and zip into build/release
 	Scripts/release.sh release
 
-dist: test ## Release, then notarized and stapled into build/dist
+dist: test ## Release, then notarized and stapled, with the signed appcast, into build/dist
 	Scripts/release.sh dist
+
+publish: ## Upload build/dist as the GitHub release, which ships it to every copy through Sparkle
+	Scripts/publish.sh
 
 ##@ Cleaning
 

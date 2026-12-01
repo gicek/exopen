@@ -5,11 +5,13 @@ import SwiftUI
 
 struct GeneralPane: View {
     @Environment(AppModel.self) private var model
+    @Environment(UpdateController.self) private var updates
     @State private var loginItemStatus = LoginItem.status
     @State private var loginItemError: String?
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var updates = updates
         Form {
             SetupSection()
 
@@ -49,10 +51,14 @@ struct GeneralPane: View {
 
             Section {
                 LabeledContent {
-                    Text(Bundle.main.versionDescription)
+                    HStack {
+                        Text(Bundle.main.versionDescription)
+                        Button(String(localized: "Check for Updates")) { updates.checkForUpdates(nil) }
+                    }
                 } label: {
                     Text(verbatim: "Exopen")
                 }
+                Toggle(String(localized: "Check for updates automatically"), isOn: $updates.automaticallyChecks)
             }
         }
         .formStyle(.grouped)

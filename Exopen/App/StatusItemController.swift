@@ -8,13 +8,15 @@ import ExopenPlatform
 final class StatusItemController: NSObject, NSMenuDelegate {
     private let model: AppModel
     private let performer: ActionPerformer
+    private let updates: UpdateController
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     /// The actions behind the current menu's items, by tag.
     private var actions: [ActionID] = []
 
-    init(model: AppModel, performer: ActionPerformer) {
+    init(model: AppModel, performer: ActionPerformer, updates: UpdateController) {
         self.model = model
         self.performer = performer
+        self.updates = updates
         super.init()
         statusItem.autosaveName = "Exopen"
         if let button = statusItem.button {
@@ -41,6 +43,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         actions = []
         let settings = model.settings
         let catalog = model.catalog
+
+        if let version = updates.pendingVersion {
+            let update = NSMenuItem(title: String(localized: "Update to Exopen \(version)"), action: #selector(UpdateController.checkForUpdates(_:)), keyEquivalent: "")
+            update.target = updates
+            update.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)
+            menu.addItem(update)
+            menu.addItem(.separator())
+        }
 
         if model.setup.extensionNeedsRepair {
             let repair = NSMenuItem(title: String(localized: "Repair Finder Extension"), action: #selector(repairExtension(_:)), keyEquivalent: "")
@@ -96,6 +106,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     private func addFooter(to menu: NSMenu) {
         menu.addItem(.separator())
+        menu.addItem(withTitle: String(localized: "Check for Updates"), action: #selector(UpdateController.checkForUpdates(_:)), keyEquivalent: "").target = updates
         menu.addItem(withTitle: String(localized: "Settings"), action: #selector(AppDelegate.openSettings(_:)), keyEquivalent: ",")
         menu.addItem(withTitle: String(localized: "Quit Exopen"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }

@@ -12,4 +12,9 @@ DEVELOPMENT_TEAM =
 // Developer ID apps without a provisioning profile. Read at run time from the ExopenAppGroup Info.plist key.
 EXOPEN_APP_GROUP = $(TeamIdentifierPrefix)com.gicek.exopen
 
+// The public half of the EdDSA key that signs updates (SUPublicEDKey). The private key is in the release
+// maintainer's keychain (account "ed25519"); `generate_keys -p` from Sparkle prints this value, and
+// Scripts/release.sh checks that the two match. Changing it means existing copies reject every update.
+SPARKLE_PUBLIC_ED_KEY = M+ujV4U9U66+vZ7WznIXqax87bNNthJcK9iiknp4UTs=
+
 #include? "Exopen.local.xcconfig"

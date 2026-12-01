@@ -7,11 +7,11 @@ import SwiftUI
 final class SettingsWindowController: NSWindowController {
     private let model: AppModel
 
-    init(model: AppModel) {
+    init(model: AppModel, updates: UpdateController) {
         self.model = model
         let tabs = SettingsTabViewController()
         tabs.tabStyle = .toolbar
-        tabs.addPane(String(localized: "General"), symbol: "gearshape", height: 480, GeneralPane().environment(model))
+        tabs.addPane(String(localized: "General"), symbol: "gearshape", height: 480, GeneralPane().environment(model).environment(updates))
         tabs.addPane(String(localized: "Finder"), symbol: "folder", height: 620, FinderPane().environment(model))
         tabs.addPane(String(localized: "Shortcuts"), symbol: "keyboard", height: 300, ShortcutsPane().environment(model))
         tabs.addPane(String(localized: "Apps"), symbol: "square.grid.2x2", height: 620, AppsPane().environment(model))

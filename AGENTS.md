@@ -13,8 +13,8 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
 | App tests | `Tests/ExopenTests` (hosted in the app, run by `make test`) |
 | Platform | macOS 14+, Swift 6 language mode with complete strict concurrency, Xcode 26+ |
 | Languages | `en` (source), `zh-Hans`, `zh-Hant` |
-| Dependencies | KeyboardShortcuts (pinned in `project.yml`). Nothing else |
-| Distribution | Developer ID-signed, notarized zip (`make dist`) |
+| Dependencies | KeyboardShortcuts and Sparkle (pinned in `project.yml`). Nothing else |
+| Distribution | Developer ID-signed, notarized zip on GitHub Releases (`make dist`, `make publish`); updates through Sparkle |
 | License | MIT |
 
 ## Names and Identifiers
@@ -28,6 +28,8 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
   `command:<id>`), built-in `AppDescriptor.id`s and edition ids `<id>@<bundle id>`, the `settings.v1`
   defaults key and the `exopen://open` query. Renaming any of them breaks saved settings, shortcuts or
   users' scripts; add, don't rename.
+- `SUFeedURL` and `SPARKLE_PUBLIC_ED_KEY` are compiled into every release. Changing either strands the
+  copies already installed: they never see another update.
 
 ## Build
 

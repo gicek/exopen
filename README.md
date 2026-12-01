@@ -35,6 +35,8 @@ one takes a single catalog entry or a few clicks in Settings.
   each is listed separately; with one, it simply appears under the product name.
 - **Copy Path**, plain or shell-escaped.
 - **`exopen://` URLs** for Shortcuts, Raycast and scripts, such as `open "exopen://open?action=terminal"`.
+- **Updates** through [Sparkle](https://sparkle-project.org): a daily check, which can be turned off in
+  Settings › General. An update a check finds waits in the menu bar menu instead of interrupting you.
 
 ## Install
 
@@ -172,6 +174,9 @@ defaults, written only by the main app and read by the extension.
   requests without paths, which act on what you have selected in Finder.
 - **Least privilege.** The extension is sandboxed with nothing but the app group. The main app is not
   sandboxed (it starts other apps with arguments and talks to Finder) and uses the hardened runtime.
+- **Signed updates.** Sparkle installs an update only if its EdDSA signature matches the public key built
+  into Exopen and the new app is signed by the same Developer ID team. The update check is a plain request
+  for the appcast; Sparkle's system profiling is off.
 
 ## Build
 
@@ -198,12 +203,28 @@ settings; the app shows a warning. Use a team for real use.
 
 ```sh
 make release   # Developer ID–signed app and zip in build/release
-make dist      # the same, notarized and stapled, in build/dist
+make dist      # the same, notarized and stapled, with the signed appcast, in build/dist
+make publish   # upload build/dist as the GitHub release v<version>
 ```
 
-Both need a Developer ID Application certificate for the team in `Config/Exopen.local.xcconfig`; `dist`
-also needs a notarytool keychain profile (see the comments in `Scripts/release.sh`). The script checks the
-signature, hardened runtime, timestamp and app group of every nested bundle before packaging.
+Both builds need a Developer ID Application certificate for the team in `Config/Exopen.local.xcconfig`
+and the EdDSA key that signs updates in the keychain (see below); `dist` also needs a notarytool keychain
+profile (see the comments in `Scripts/release.sh`). The script checks the signature, hardened runtime,
+timestamp and app group of every nested bundle, Sparkle's helpers included, before packaging.
+
+### Updates
+
+Exopen checks
+`https://github.com/gicek/exopen/releases/latest/download/appcast.xml`, the appcast attached to the latest
+GitHub release. `make dist` writes it for the new version alone, signed with the EdDSA private key in the
+keychain (account `ed25519`, or `SPARKLE_KEY_ACCOUNT`), whose public half is `SPARKLE_PUBLIC_ED_KEY` in
+`Config/Exopen.xcconfig`. `make publish` refuses a build that isn't notarized, isn't HEAD on `origin/main`,
+or doesn't have a higher build number than the published one, then creates the release with the zip, the
+appcast and `SHA256SUMS`; from then on every copy of Exopen offers the update.
+
+To release, raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, commit and push, then
+run `make dist` and `make publish`. Keep a backup of the private key (`generate_keys -x <file>`, from
+Sparkle's `bin`): without it, existing copies can never be updated again.
 
 ## Contributing
 

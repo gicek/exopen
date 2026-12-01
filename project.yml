@@ -25,6 +25,9 @@ packages:
   KeyboardShortcuts:
     url: https://github.com/sindresorhus/KeyboardShortcuts
     exactVersion: 3.1.0
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.1
 
 settings:
   base:
@@ -52,6 +55,7 @@ targets:
       - package: ExopenKit
         product: ExopenPlatform
       - package: KeyboardShortcuts
+      - package: Sparkle
       - target: ExopenFinderExtension
     info:
       path: Exopen/Info.plist
@@ -64,6 +68,10 @@ targets:
         NSHumanReadableCopyright: "© 2026 gicek"
         NSAppleEventsUsageDescription: Exopen asks Finder for the selected items, and drives Terminal and iTerm2 to run your commands.
         ExopenAppGroup: $(EXOPEN_APP_GROUP)
+        # Sparkle updates. The feed URL is compiled into every release: never change it.
+        SUFeedURL: https://github.com/gicek/exopen/releases/latest/download/appcast.xml
+        SUPublicEDKey: $(SPARKLE_PUBLIC_ED_KEY)
+        SUEnableAutomaticChecks: true
         CFBundleURLTypes:
           - CFBundleURLName: com.gicek.exopen
             CFBundleTypeRole: Viewer

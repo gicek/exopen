@@ -3,8 +3,11 @@
 #
 #   make release   # Scripts/release.sh release: Developer ID–signed app and zip, not notarized
 #                  #   -> build/release/Exopen.app, Exopen-<version>-unnotarized.zip
-#   make dist      # Scripts/release.sh dist: the above, then notarized and stapled
-#                  #   -> build/dist/Exopen-<version>.zip
+#   make dist      # Scripts/release.sh dist: the above, then notarized and stapled, with the Sparkle
+#                  #   appcast that announces it
+#                  #   -> build/dist/Exopen-<version>.zip, appcast.xml
+#
+# Nothing is uploaded; make publish (Scripts/publish.sh) puts build/dist on GitHub Releases.
 #
 # Each output folder gets BUILD_INFO (version, commit, Xcode, signing, notarization) and SHA256SUMS.
 # Intermediates (archive, export, DerivedData) go to build/intermediates and are rebuilt every run.
@@ -15,6 +18,8 @@
 # - dist: a notarytool keychain profile, from NOTARY_PROFILE in the environment, else in
 #   Config/Exopen.local.xcconfig, else "Exopen":
 #     xcrun notarytool store-credentials Exopen --apple-id <apple-id> --team-id <team-id>
+# - the private EdDSA key that signs updates, in the keychain under the account SPARKLE_KEY_ACCOUNT
+#   (default "ed25519", Sparkle's own default), matching SPARKLE_PUBLIC_ED_KEY in Config/Exopen.xcconfig
 set -euo pipefail
 
 root=${0:A:h:h}
@@ -46,6 +51,9 @@ work=$root/build/intermediates
 archive=$work/Exopen.xcarchive
 export_dir=$work/export
 xcodebuild=(xcodebuild -project Exopen.xcodeproj -scheme Exopen -configuration Release)
+# Updates are downloaded from the GitHub release of their version (see Scripts/publish.sh).
+repo_url=https://github.com/gicek/exopen
+key_account=${SPARKLE_KEY_ACCOUNT:-ed25519}
 
 # --- Preflight: everything that can fail is checked before the slow build. ---
 
@@ -129,11 +137,17 @@ mv "$export_dir/Exopen.app" "$app"
 step "Checking the signatures"
 # Output is captured before matching: with pipefail, `codesign | grep -q` can fail on SIGPIPE.
 codesign --verify --deep --strict "$app"
-nested=("$app" "$app/Contents/PlugIns/ExopenFinderExtension.appex")
+framework=$app/Contents/Frameworks/Sparkle.framework
+sparkle=$framework/Versions/B
+# Every executable, including Sparkle's helpers, needs the hardened runtime for notarization; the
+# framework itself is a library and is only checked for its team and timestamp.
+nested=("$app" "$app/Contents/PlugIns/ExopenFinderExtension.appex" "$sparkle/Autoupdate" "$sparkle/Updater.app"
+  "$sparkle/XPCServices/Downloader.xpc" "$sparkle/XPCServices/Installer.xpc" "$framework")
 for bundle in $nested; do
-  [[ -d $bundle ]] || fail "${bundle#$app/} is missing from the app."
+  [[ -e $bundle ]] || fail "${bundle#$app/} is missing from the app."
   details=$(codesign -dvv "$bundle" 2>&1)
-  [[ $details == *"flags="*"runtime"* ]] || fail "${bundle:t}: hardened runtime is missing."
+  [[ $bundle == "$framework" || $details == *"flags="*"runtime"* ]] \
+    || fail "${bundle:t}: hardened runtime is missing."
   [[ $details == *$'\nTimestamp='* ]] || fail "${bundle:t}: secure timestamp is missing."
   [[ $'\n'$details$'\n' == *$'\nTeamIdentifier='"$team"$'\n'* ]] || fail "${bundle:t} is not signed by team $team."
   entitlements=$(codesign -d --entitlements - --xml "$bundle" 2>/dev/null)
@@ -144,6 +158,14 @@ group=$(/usr/libexec/PlistBuddy -c "Print :ExopenAppGroup" "$app/Contents/Info.p
 [[ $group == "$team.com.gicek.exopen" ]] || fail "Unexpected app group \"$group\"."
 details=$(codesign -dvv "$app" 2>&1)
 identity=$(sed -n '/^Authority=/{s///p;q;}' <<< "$details")
+
+step "Checking the update signing key"
+# An app whose SUPublicEDKey doesn't match the signing key would reject every later update.
+sparkle_bin=$work/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin
+public_key=$("$sparkle_bin/generate_keys" --account "$key_account" -p 2>/dev/null) \
+  || fail "No EdDSA key under the keychain account \"$key_account\"; see Sparkle's generate_keys."
+[[ $(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$app/Contents/Info.plist") == "$public_key" ]] \
+  || fail "SUPublicEDKey doesn't match the key in the keychain (account \"$key_account\")."
 
 # Named as unnotarized, so it is never mistaken for the zip in build/dist.
 ditto -c -k --keepParent "$app" "$release_dir/Exopen-$version-unnotarized.zip"
@@ -176,7 +198,17 @@ fi
 xcrun stapler staple -q "$app"
 spctl -a -t exec "$app"
 ditto -c -k --keepParent "$app" "$zip"
-write_info "$dist_dir" "yes (submission $submission)" "${zip:t}"
+
+step "Signing the update and writing the appcast"
+# The appcast lists only this version; its download URL is the GitHub release that publish.sh creates.
+feed=$work/appcast
+mkdir -p "$feed"
+cp "$zip" "$feed/"
+"$sparkle_bin/generate_appcast" --account "$key_account" --maximum-deltas 0 \
+  --download-url-prefix "$repo_url/releases/download/v$version/" \
+  --full-release-notes-url "$repo_url/releases" --link "$repo_url" \
+  -o "$dist_dir/appcast.xml" "$feed"
+write_info "$dist_dir" "yes (submission $submission)" "${zip:t}" appcast.xml
 
 step "Exopen $version ($build): signed and notarized"
 echo "    $dist_dir"
