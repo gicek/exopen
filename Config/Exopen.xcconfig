@@ -1,0 +1,15 @@
+// Shared build settings for every target. Signing comes from Exopen.local.xcconfig when it exists.
+//
+// Ad-hoc signing by default so any machine can build and run the app. An ad-hoc build has no team, so it
+// has no app group: the Finder extension then can't read settings or send paths (the app warns about it).
+// For a complete build, copy Exopen.local.xcconfig.example to Exopen.local.xcconfig (not committed) and set
+// your team.
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+// The app group shared by the app and the Finder extension. Team-prefixed, which macOS accepts for
+// Developer ID apps without a provisioning profile. Read at run time from the ExopenAppGroup Info.plist key.
+EXOPEN_APP_GROUP = $(TeamIdentifierPrefix)com.gicek.exopen
+
+#include? "Exopen.local.xcconfig"

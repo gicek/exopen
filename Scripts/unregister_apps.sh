@@ -1,0 +1,35 @@
+#!/bin/zsh
+# Removes Launch Services registrations of apps under the given directories, including ones that have
+# already been deleted. Every copy of Exopen that macOS sees (build output, unpacked zips)
+# is registered under the same bundle ID, and the app launcher shows only one of them, sometimes a stale
+# copy instead of /Applications/Exopen.app. That matters doubly here: the exopen:// scheme and the
+# Finder extension follow whichever copy is registered. Used by make clean and Scripts/release.sh; it never
+# touches registrations outside the given directories.
+#
+#   Scripts/unregister_apps.sh <dir>...
+set -euo pipefail
+
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+(( $# )) || exit 0
+
+# Launch Services records resolved paths (/private/var/..., not /var/...).
+prefixes=()
+for dir in "$@"; do
+  if [[ -e $dir ]]; then
+    prefixes+=("${dir:A}/")
+  else
+    # Already deleted, so symlinks can't be resolved; /var and /tmp are links into /private.
+    prefixes+=("${dir:a}/")
+    [[ ${dir:a} == /(var|tmp)/* ]] && prefixes+=("/private${dir:a}/")
+  fi
+done
+
+registered=$("$lsregister" -dump 2>/dev/null | sed -n 's/^path: *\(.*\.app\) (0x[0-9a-f]*)$/\1/p' | sort -u)
+for app in ${(f)registered}; do
+  for prefix in $prefixes; do
+    if [[ $app == "$prefix"* ]]; then
+      "$lsregister" -u "$app" 2>/dev/null || true
+      break
+    fi
+  done
+done

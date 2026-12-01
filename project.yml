@@ -1,0 +1,144 @@
+name: Exopen
+# Source language is English: user-facing text is written as English literals in code; translations live in
+# the targets' Localizable.xcstrings. Exopen.xcodeproj and the targets' Info.plist and .entitlements files are
+# generated from this file (make project) and not committed.
+options:
+  developmentLanguage: en
+  defaultConfig: Debug
+  bundleIdPrefix: com.gicek
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "14.0"
+
+configFiles:
+  Debug: Config/Exopen.xcconfig
+  Release: Config/Exopen.xcconfig
+
+fileGroups:
+  - Config
+  - README.md
+  - AGENTS.md
+
+packages:
+  ExopenKit:
+    path: Packages/ExopenKit
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    exactVersion: 3.1.0
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ENABLE_HARDENED_RUNTIME: YES
+    DEAD_CODE_STRIPPING: YES
+    GENERATE_INFOPLIST_FILE: NO
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "2"
+
+targets:
+  Exopen:
+    type: application
+    platform: macOS
+    sources:
+      - path: Exopen
+      - path: Shared
+    dependencies:
+      - package: ExopenKit
+        product: ExopenCore
+      - package: ExopenKit
+        product: ExopenPlatform
+      - package: KeyboardShortcuts
+      - target: ExopenFinderExtension
+    info:
+      path: Exopen/Info.plist
+      properties:
+        CFBundleDisplayName: Exopen
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.developer-tools
+        LSUIElement: true
+        NSHumanReadableCopyright: "© 2026 gicek"
+        NSAppleEventsUsageDescription: Exopen asks Finder for the selected items, and drives Terminal and iTerm2 to run your commands.
+        ExopenAppGroup: $(EXOPEN_APP_GROUP)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.gicek.exopen
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes: [exopen]
+    entitlements:
+      path: Exopen/Exopen.entitlements
+      properties:
+        # Not sandboxed: Exopen starts other apps with arguments and reads Finder through Apple events,
+        # neither of which a sandboxed app may do.
+        com.apple.security.application-groups: [$(EXOPEN_APP_GROUP)]
+        com.apple.security.automation.apple-events: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gicek.exopen
+        PRODUCT_NAME: Exopen
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  ExopenFinderExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: FinderExtension
+      - path: Shared
+    dependencies:
+      - package: ExopenKit
+        product: ExopenCore
+      - package: ExopenKit
+        product: ExopenPlatform
+    info:
+      path: FinderExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Exopen
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ExopenAppGroup: $(EXOPEN_APP_GROUP)
+        NSExtension:
+          NSExtensionAttributes: {}
+          NSExtensionPointIdentifier: com.apple.FinderSync
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FinderSync
+    entitlements:
+      path: FinderExtension/FinderExtension.entitlements
+      properties:
+        # Finder Sync extensions must be sandboxed. The app group gives it the settings and request token.
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(EXOPEN_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gicek.exopen.FinderExtension
+        PRODUCT_NAME: ExopenFinderExtension
+
+  ExopenTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/ExopenTests
+    dependencies:
+      - target: Exopen
+      - package: ExopenKit
+        product: ExopenCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.gicek.exopen.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Exopen.app/Contents/MacOS/Exopen
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  Exopen:
+    build:
+      targets:
+        Exopen: all
+    test:
+      targets:
+        - ExopenTests
+    run:
+      config: Debug
+    archive:
+      config: Release
