@@ -1,7 +1,9 @@
 #!/bin/zsh
 # Publishes build/dist (from make dist) as the GitHub release v<version>: the notarized DMG to install
-# from, the zip Sparkle updates from, the appcast and SHA256SUMS. Every copy of Exopen checks the appcast
-# of the latest release (SUFeedURL), so publishing a release ships it to users. Run it through make:
+# from, the zip Sparkle updates from, the appcast and SHA256SUMS. The DMG is also uploaded as Exopen.dmg,
+# so releases/latest/download/Exopen.dmg (the README's download link) is always the newest. Every copy of
+# Exopen checks the appcast of the latest release (SUFeedURL), so publishing a release ships it to users.
+# Run it through make:
 #
 #   make publish
 #
@@ -59,10 +61,20 @@ if [[ -n $published ]] && (( build <= published )); then
 fi
 
 step "Publishing Exopen $version ($build) as v$version"
-gh release create "v$version" "$dmg" "$zip" "$dist/appcast.xml" "$dist/SHA256SUMS" -R "$repo" \
+latest_dmg=$(mktemp -d)/Exopen.dmg
+cp "$dmg" "$latest_dmg"
+gh release create "v$version" "$dmg" "$latest_dmg" "$zip" "$dist/appcast.xml" "$dist/SHA256SUMS" -R "$repo" \
   --target "$commit" --title "Exopen $version" --notes-file "docs/release-notes/$version/en.md" --latest
 
-step "Checking the feed"
-curl -fsSL "$feed_url" | grep -q "<sparkle:version>$build</sparkle:version>" \
-  || fail "$feed_url doesn't serve build $build yet; check the release on GitHub."
+rm -r "${latest_dmg:h}"
+
+# GitHub takes a few seconds to point releases/latest at the new release.
+step "Checking the feed and the download link"
+for attempt in {1..12}; do
+  curl -fsSL "$feed_url" 2>/dev/null | grep -q "<sparkle:version>$build</sparkle:version>" && break
+  (( attempt < 12 )) || fail "$feed_url doesn't serve build $build; check the release on GitHub."
+  sleep 5
+done
+curl -fsSLI -o /dev/null "https://github.com/$repo/releases/latest/download/Exopen.dmg" \
+  || fail "releases/latest/download/Exopen.dmg doesn't resolve; check the release on GitHub."
 echo "    https://github.com/$repo/releases/tag/v$version"
