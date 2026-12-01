@@ -28,7 +28,7 @@ targets = {
 }
 catalogs = [*targets.values(), root / "Exopen/Resources/InfoPlist.xcstrings"]
 # Every language the app ships besides the source language, en.
-languages = ["zh-Hans"]
+languages = ["zh-Hans", "zh-Hant"]
 
 
 def xcode_json(value, level=0):

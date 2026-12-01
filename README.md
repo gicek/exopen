@@ -29,7 +29,8 @@ one takes a single catalog entry or a few clicks in Settings.
 
 ## Install
 
-Requires macOS 14 or later.
+Requires macOS 14 or later. Exopen is in English, Simplified Chinese and Traditional Chinese, following the
+system language.
 
 Move `Exopen.app` to `/Applications` and open it. A setup guide walks through the rest:
 

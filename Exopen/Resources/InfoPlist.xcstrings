@@ -14,6 +14,12 @@
             "state" : "translated",
             "value" : "Exopen 需要向访达获取选中的项目，并控制终端和 iTerm2 运行你的命令。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exopen 會向 Finder 取得所選項目，並控制「終端機」和 iTerm2 執行你的指令。"
+          }
         }
       }
     }

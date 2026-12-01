@@ -12,7 +12,7 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
 | Library | `Packages/ExopenKit`: `ExopenCore` (pure logic) and `ExopenPlatform` (AppKit); tests in `Packages/ExopenKit/Tests/ExopenCoreTests` |
 | App tests | `Tests/ExopenTests` (hosted in the app, run by `make test`) |
 | Platform | macOS 14+, Swift 6 language mode with complete strict concurrency, Xcode 26+ |
-| Languages | `en` (source), `zh-Hans` |
+| Languages | `en` (source), `zh-Hans`, `zh-Hant` |
 | Dependencies | KeyboardShortcuts (pinned in `project.yml`). Nothing else |
 | Distribution | Developer ID-signed, notarized zip (`make dist`) |
 | License | MIT |
@@ -112,10 +112,11 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
 - A catalog change must pass `CatalogTests` unchanged. Don't loosen a catalog test to admit an entry.
 - Labels never end in "…" (menu items and buttons alike), except where they quote a macOS label that has
   one, such as Finder's "Customize Toolbar…".
-- User-visible strings are English literals in code, with a `zh-Hans` translation in the target's
-  `Localizable.xcstrings` in the same change (app: `Exopen/Resources`, extension: `FinderExtension`).
-  Strings shared by both live in `Shared/` and need an entry in both catalogs. App and product names use
-  "Don't translate".
+- User-visible strings are English literals in code, with `zh-Hans` and `zh-Hant` translations in the
+  target's `Localizable.xcstrings` in the same change (app: `Exopen/Resources`, extension:
+  `FinderExtension`). Strings shared by both live in `Shared/` and need an entry in both catalogs. App and
+  product names use "Don't translate". `zh-Hant` follows macOS's Traditional Chinese terms (Finder,
+  檔案夾, 設定, 工具列).
 - String catalogs stay in Xcode's own JSON format, which `make check` verifies; after editing one with a
   script, run `Scripts/check_strings.py --fix`.
 - Done means `make check` passes: tests, a warning-free build, and `Scripts/check_strings.py`.
