@@ -27,7 +27,7 @@ DERIVED_PLUGINS := $(DERIVED_DATA)/Build/Products/Debug/Exopen.app/Contents/Plug
 UNREGISTER_DERIVED = pluginkit -r $(DERIVED_PLUGINS)/ExopenFinderExtension.appex 2>/dev/null; \
 	rm -rf $(DERIVED_PLUGINS); Scripts/unregister_apps.sh $(DERIVED_DATA)
 
-.PHONY: help project open build run fresh onboarding dmg-art test check marks bump release dist publish logs clean
+.PHONY: help project open build run fresh reset onboarding dmg-art test check marks bump release dist publish logs clean
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^##@/ { printf "\n%s\n", substr($$0, 5) } \
@@ -60,6 +60,17 @@ fresh: build ## Run as on first launch: permissions, extension, shortcuts and se
 	@defaults delete com.gicek.exopen 2>/dev/null || true
 	@pluginkit -a $(DEBUG_APP)/Contents/PlugIns/ExopenFinderExtension.appex 2>/dev/null || true
 	open $(DEBUG_APP) --args -ExopenResetSettings YES
+
+reset: build ## Before installing a release: clear the dev build's settings, permissions, shortcuts and registrations
+	@pkill -x Exopen || true
+	@# Only Exopen can clear its app group container; the Debug build does it, removes the login item and quits.
+	@open -W -g $(DEBUG_APP) --args -ExopenClearSettings YES
+	@tccutil reset All com.gicek.exopen >/dev/null
+	@defaults delete com.gicek.exopen 2>/dev/null || true
+	@# Unregister every copy under build/ (the files stay): opening or building one registers it again.
+	@for appex in build/**/ExopenFinderExtension.appex(N); do pluginkit -r $$appex 2>/dev/null || true; done
+	@Scripts/unregister_apps.sh build
+	@echo "==> Dev build cleared: settings, permissions, shortcuts, login item, Finder extension and app registrations"
 
 onboarding: build ## Render the setup guide pages and toolbar animation frames into build/onboarding
 	@rm -rf build/onboarding

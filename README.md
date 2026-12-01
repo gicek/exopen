@@ -189,6 +189,8 @@ from `project.yml` and not committed.
 ```sh
 make run     # build and launch the Debug app
 make fresh   # the same, as on first launch: permissions, extension, shortcuts and settings reset
+make reset   # before installing a release: clear everything the dev build left (settings, permissions,
+             # shortcuts, login item, Finder extension and app registrations); nothing is deleted
 make test    # ExopenKit unit tests and the app tests
 make check   # tests, app build and string catalog check, as in CI
 make logs    # stream the app's and the extension's logs
