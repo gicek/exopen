@@ -3,9 +3,9 @@
 #
 #   make release   # Scripts/release.sh release: Developer ID–signed app and zip, not notarized
 #                  #   -> build/release/Exopen.app, Exopen-<version>-unnotarized.zip
-#   make dist      # Scripts/release.sh dist: the above, then notarized and stapled, with the Sparkle
-#                  #   appcast that announces it
-#                  #   -> build/dist/Exopen-<version>.zip, appcast.xml
+#   make dist      # Scripts/release.sh dist: the above, then a notarized DMG to install from, the zip
+#                  #   Sparkle updates from, and the appcast that announces it
+#                  #   -> build/dist/Exopen-<version>.dmg, Exopen-<version>.zip, appcast.xml
 #
 # Nothing is uploaded; make publish (Scripts/publish.sh) puts build/dist on GitHub Releases.
 #
@@ -20,6 +20,8 @@
 # Needs, and checks before building:
 # - Xcode and XcodeGen
 # - a Developer ID Application certificate for the team in Config/Exopen.local.xcconfig
+# - dist: uv (runs dmgbuild, pinned below, for the DMG layout in Scripts/dmg_settings.py) and the DMG
+#   background and volume icon in design/dmg (make dmg-art)
 # - dist: a notarytool keychain profile, from NOTARY_PROFILE in the environment, else in
 #   Config/Exopen.local.xcconfig, else "Exopen":
 #     xcrun notarytool store-credentials Exopen --apple-id <apple-id> --team-id <team-id>
@@ -59,6 +61,8 @@ xcodebuild=(xcodebuild -project Exopen.xcodeproj -scheme Exopen -configuration R
 # Updates are downloaded from the GitHub release of their version (see Scripts/publish.sh).
 repo_url=https://github.com/gicek/exopen
 key_account=${SPARKLE_KEY_ACCOUNT:-ed25519}
+dmg_art=$root/design/dmg
+dmgbuild=(uvx --quiet --from dmgbuild==1.6.7 --with ds_store==1.3.3 --with mac_alias==2.2.3 dmgbuild)
 
 # --- Preflight: everything that can fail is checked before the slow build. ---
 
@@ -88,6 +92,11 @@ identities=$(security find-identity -v -p codesigning)
 [[ $identities == *"Developer ID Application: "*"($team)"* ]] \
   || fail "No Developer ID Application certificate for team $team in the keychain."
 if $notarize; then
+  need uvx "brew install uv"
+  for f in background.png background@2x.png volume.icns; do
+    [[ -f $dmg_art/$f ]] || fail "design/dmg/$f is missing; run make dmg-art."
+  done
+  "${dmgbuild[@]}" --help >/dev/null || fail "dmgbuild could not be installed through uv."
   xcrun notarytool history --keychain-profile "$profile" >/dev/null 2>&1 \
     || fail "notarytool profile \"$profile\" is missing or invalid:
   xcrun notarytool store-credentials $profile --apple-id <apple-id> --team-id $team"
@@ -193,26 +202,46 @@ if ! $notarize; then
   exit 0
 fi
 
-# --- Dist: notarized, stapled zip in build/dist ---
+# --- Dist: notarized DMG and zip, and the appcast, in build/dist ---
 
 rm -rf "$dist_dir"
 mkdir -p "$dist_dir"
+dmg=$dist_dir/Exopen-$version.dmg
 zip=$dist_dir/Exopen-$version.zip
 
+step "Packaging the DMG"
+# dmgbuild still calls hdiutil verbs that print deprecation warnings; drop only those.
+"${dmgbuild[@]}" -s Scripts/dmg_settings.py -D app="$app" -D art="$dmg_art" Exopen "$dmg" \
+  >/dev/null 2> >(grep -v 'is deprecated' >&2)
+codesign --sign "$identity" --timestamp "$dmg"
+codesign --verify --strict "$dmg"
+hdiutil verify -quiet "$dmg"
+# The app as users will copy it: the DMG layout must not add Finder info or other detritus to the bundle.
+mnt=$work/dmg-mount
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$dmg"
+dmg_app_ok=true
+codesign --verify --deep --strict "$mnt/Exopen.app" || dmg_app_ok=false
+hdiutil detach -quiet "$mnt"
+$dmg_app_ok || fail "The app inside the DMG fails strict signature verification."
+
+# One submission covers both: notarizing the DMG also records the app inside it, so a copy of the same
+# app can be stapled too and zipped for Sparkle. build/release keeps the unstapled app.
 step "Notarizing (profile: $profile; this usually takes a few minutes)"
-result=$(xcrun notarytool submit "$release_dir/Exopen-$version-unnotarized.zip" \
-  --keychain-profile "$profile" --wait --output-format json)
+result=$(xcrun notarytool submit "$dmg" --keychain-profile "$profile" --wait --output-format json)
 submission=$(plutil -extract id raw - <<< "$result")
 notary_status=$(plutil -extract status raw - <<< "$result")
 if [[ $notary_status != Accepted ]]; then
   xcrun notarytool log "$submission" --keychain-profile "$profile" >&2 || true
   fail "Notarization finished with status \"$notary_status\" (submission $submission)."
 fi
-
-# A zip can't be stapled; the ticket goes into the app, which is then zipped again.
-xcrun stapler staple -q "$app"
-spctl -a -t exec "$app"
-ditto -c -k --keepParent "$app" "$zip"
+stapled=$work/stapled/Exopen.app
+ditto "$app" "$stapled"
+xcrun stapler staple -q "$dmg"
+xcrun stapler staple -q "$stapled"
+spctl -a -t open --context context:primary-signature "$dmg"
+spctl -a -t exec "$stapled"
+ditto -c -k --keepParent "$stapled" "$zip"
+rm -r "${stapled:h}"
 
 step "Signing the update and writing the appcast"
 # The appcast lists only this version; its download URL is the GitHub release that publish.sh creates.
@@ -229,7 +258,7 @@ $english_notes && cp "$notes" "$feed/${zip:t:r}.md"
   -o "$dist_dir/appcast.xml" "$feed"
 grep -q 'sparkle:edSignature=' "$dist_dir/appcast.xml" || fail "The appcast is not EdDSA-signed."
 $english_notes && Scripts/localize_appcast.py "$dist_dir/appcast.xml" "$version"
-write_info "$dist_dir" "yes (submission $submission)" "${zip:t}" appcast.xml
+write_info "$dist_dir" "yes (submission $submission)" "${dmg:t}" "${zip:t}" appcast.xml
 
 step "Exopen $version ($build): signed and notarized"
 echo "    $dist_dir"

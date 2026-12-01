@@ -14,7 +14,7 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
 | Platform | macOS 14+, Swift 6 language mode with complete strict concurrency, Xcode 26+ |
 | Languages | `en` (source), `zh-Hans`, `zh-Hant` |
 | Dependencies | KeyboardShortcuts and Sparkle (pinned in `project.yml`). Nothing else |
-| Distribution | Developer ID-signed, notarized zip on GitHub Releases (`make dist`, `make publish`); updates through Sparkle |
+| Distribution | Developer ID-signed, notarized DMG and zip on GitHub Releases (`make dist`, `make publish`); updates through Sparkle |
 | License | MIT |
 
 ## Names and Identifiers
@@ -93,6 +93,11 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
 - README screenshots live in `docs/screenshots`, named for what they show (`context-menu.png`), in English
   and with metadata stripped. Like the guide's crops, they show nothing personal: no user name, home
   folder or private file names.
+- The DMG background (`design/dmg`) is the drop panel drawn around the Applications icon, rendered from
+  `DMGBackground` with the panel's own measurements (`DropPanelStyle`) by `make dmg-art`, which also
+  draws the volume icon (`DMGVolumeIcon`: the system's removable disk with the app icon on it). Never
+  edit those files by hand. After changing the panel's look, run it again. `DMGBackground.Layout` and
+  `Scripts/dmg_settings.py` share the window size and icon positions.
 - `make onboarding` renders every guide page and animation frames to `build/onboarding` (Debug builds
   only); check them there after changing the guide.
 

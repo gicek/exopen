@@ -1,7 +1,7 @@
 #!/bin/zsh
-# Publishes build/dist (from make dist) as the GitHub release v<version>: the notarized zip, the appcast and
-# SHA256SUMS. Every copy of Exopen checks the appcast of the latest release (SUFeedURL), so publishing a
-# release ships it to users. Run it through make:
+# Publishes build/dist (from make dist) as the GitHub release v<version>: the notarized DMG to install
+# from, the zip Sparkle updates from, the appcast and SHA256SUMS. Every copy of Exopen checks the appcast
+# of the latest release (SUFeedURL), so publishing a release ships it to users. Run it through make:
 #
 #   make publish
 #
@@ -27,10 +27,12 @@ info() { sed -n "s/^$1=//p" "$dist/BUILD_INFO"; }
 version=$(info VERSION)
 build=$(info BUILD)
 commit=$(info COMMIT)
+dmg=$dist/Exopen-$version.dmg
 zip=$dist/Exopen-$version.zip
 
 step "Checking build/dist"
-[[ -f $zip && -f $dist/appcast.xml ]] || fail "build/dist has no Exopen-$version.zip or appcast.xml; run make dist."
+[[ -f $dmg && -f $zip && -f $dist/appcast.xml ]] \
+  || fail "build/dist lacks Exopen-$version.dmg, Exopen-$version.zip or appcast.xml; run make dist."
 [[ $(info NOTARIZED) == yes* ]] || fail "build/dist is not notarized."
 (cd "$dist" && shasum -a 256 -c -s SHA256SUMS) || fail "build/dist doesn't match its SHA256SUMS."
 [[ $(info DIRTY) == no ]] || fail "build/dist was built with uncommitted changes."
@@ -57,7 +59,7 @@ if [[ -n $published ]] && (( build <= published )); then
 fi
 
 step "Publishing Exopen $version ($build) as v$version"
-gh release create "v$version" "$zip" "$dist/appcast.xml" "$dist/SHA256SUMS" -R "$repo" \
+gh release create "v$version" "$dmg" "$zip" "$dist/appcast.xml" "$dist/SHA256SUMS" -R "$repo" \
   --target "$commit" --title "Exopen $version" --notes-file "docs/release-notes/$version/en.md" --latest
 
 step "Checking the feed"

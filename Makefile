@@ -27,7 +27,7 @@ DERIVED_PLUGINS := $(DERIVED_DATA)/Build/Products/Debug/Exopen.app/Contents/Plug
 UNREGISTER_DERIVED = pluginkit -r $(DERIVED_PLUGINS)/ExopenFinderExtension.appex 2>/dev/null; \
 	rm -rf $(DERIVED_PLUGINS); Scripts/unregister_apps.sh $(DERIVED_DATA)
 
-.PHONY: help project open build run fresh onboarding test check marks bump release dist publish logs clean
+.PHONY: help project open build run fresh onboarding dmg-art test check marks bump release dist publish logs clean
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^##@/ { printf "\n%s\n", substr($$0, 5) } \
@@ -68,6 +68,12 @@ onboarding: build ## Render the setup guide pages and toolbar animation frames i
 	open -W $(DEBUG_APP) --args -ExopenRenderOnboarding $(CURDIR)/build/onboarding
 	@echo "==> build/onboarding"
 
+dmg-art: build ## Render the DMG background (drop panel style) and volume icon into design/dmg
+	@pkill -x Exopen || true
+	open -W $(DEBUG_APP) --args -ExopenRenderDMGArt $(CURDIR)/design/dmg \
+		-ExopenDMGLogo $(CURDIR)/design/logo/exopen-appicon-1024.svg
+	@test -f design/dmg/background@2x.png -a -f design/dmg/volume.icns && echo "==> design/dmg"
+
 test: project ## Run the ExopenKit unit tests and the app tests
 	swift test --package-path $(KIT) --quiet
 	@$(XCODEBUILD) test 2>&1 | grep -E "(✔|✘) Test run|error:|\*\* TEST"; rc=$${pipestatus[1]}; \
@@ -90,7 +96,7 @@ bump: ## Next build number, and VERSION=x.y.z if given; creates release notes te
 release: test ## Signed, not notarized app and zip into build/release
 	Scripts/release.sh release
 
-dist: test ## Release, then notarized and stapled, with the signed appcast, into build/dist
+dist: test ## Release, then a notarized DMG and zip and the signed appcast into build/dist
 	Scripts/release.sh dist
 
 publish: ## Upload build/dist as the GitHub release, which ships it to every copy through Sparkle

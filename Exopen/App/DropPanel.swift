@@ -147,6 +147,18 @@ final class DropPanelController {
     }
 }
 
+/// The panel's measurements in points, shared with the DMG background (Exopen/App/DMGBackground.swift),
+/// which draws the same panel around the Applications folder.
+enum DropPanelStyle {
+    static let iconSize: CGFloat = 40
+    static let tileSize = CGSize(width: 64, height: 58)
+    static let tileCornerRadius: CGFloat = 14
+    static let padding = CGSize(width: 6, height: 8)
+    static let cornerRadius: CGFloat = 22
+    /// The tile under the drag: accent color at this opacity.
+    static let targetedOpacity = 0.2
+}
+
 /// The panel's content: a column of icons, one per menu item. The one dragged over grows.
 struct DropPanelView: View {
     @Environment(AppModel.self) private var model
@@ -170,10 +182,10 @@ struct DropPanelView: View {
                 }
             }
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 6)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.18)))
+        .padding(.vertical, DropPanelStyle.padding.height)
+        .padding(.horizontal, DropPanelStyle.padding.width)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: DropPanelStyle.cornerRadius))
+        .overlay(RoundedRectangle(cornerRadius: DropPanelStyle.cornerRadius).strokeBorder(.white.opacity(0.18)))
     }
 }
 
@@ -187,11 +199,14 @@ private struct DropTile: View {
 
     var body: some View {
         icon
-            .frame(width: 40, height: 40)
+            .frame(width: DropPanelStyle.iconSize, height: DropPanelStyle.iconSize)
             .scaleEffect(isTargeted ? 1.3 : 1)
             .shadow(color: .black.opacity(isTargeted ? 0.28 : 0), radius: 8, y: 4)
-        .frame(width: 64, height: 58)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color.accentColor.opacity(isTargeted ? 0.2 : 0)))
+        .frame(width: DropPanelStyle.tileSize.width, height: DropPanelStyle.tileSize.height)
+        .background(
+            RoundedRectangle(cornerRadius: DropPanelStyle.tileCornerRadius)
+                .fill(Color.accentColor.opacity(isTargeted ? DropPanelStyle.targetedOpacity : 0))
+        )
         .animation(.spring(response: 0.28, dampingFraction: 0.6), value: isTargeted)
         .contentShape(Rectangle())
         .dropDestination(for: URL.self) { urls, _ in
@@ -205,7 +220,7 @@ private struct DropTile: View {
     }
 
     @ViewBuilder private var icon: some View {
-        if let image = model.icon(for: entry.app, size: 40) {
+        if let image = model.icon(for: entry.app, size: DropPanelStyle.iconSize) {
             Image(nsImage: image)
         } else {
             Image(systemName: "doc.on.doc")

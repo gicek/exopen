@@ -43,7 +43,9 @@ one takes a single catalog entry or a few clicks in Settings.
 Requires macOS 14 or later. Exopen is in English, Simplified Chinese and Traditional Chinese, following the
 system language.
 
-Move `Exopen.app` to `/Applications` and open it. A setup guide walks through the rest:
+Download `Exopen-<version>.dmg` from [Releases](https://github.com/gicek/exopen/releases), open it and
+drag Exopen onto the Applications folder, which sits in the same panel Exopen shows while you drag files.
+Open Exopen from Applications; a setup guide walks through the rest:
 
 1. **Exopen in Finder**: turn on the Finder extension. The context menu and the toolbar button both come
    from it, so the guide doesn't go on without it.
@@ -192,6 +194,7 @@ make check   # tests, app build and string catalog check, as in CI
 make logs    # stream the app's and the extension's logs
 make open    # generate the project and open it in Xcode
 make marks   # regenerate the logo, menu bar and toolbar images and the app icons
+make dmg-art # render the DMG background (the drop panel) and volume icon into design/dmg
 make help    # everything else
 ```
 
@@ -204,7 +207,7 @@ settings; the app shows a warning. Use a team for real use.
 ```sh
 make bump VERSION=1.2.3   # set the version, raise the build number, create release notes templates
                           # write the release notes in every language, then commit and push
-make dist                 # Developer ID–signed, notarized app and zip, with the signed appcast, in build/dist
+make dist                 # notarized DMG, the zip Sparkle updates from, and the signed appcast, in build/dist
 make publish              # upload build/dist as the GitHub release v<version>
 ```
 
@@ -213,8 +216,11 @@ notarized app and zip in `build/release`, for testing.
 
 Both builds need a Developer ID Application certificate for the team in `Config/Exopen.local.xcconfig`
 and the EdDSA key that signs updates in the keychain (see below); `dist` also needs a notarytool keychain
-profile (see the comments in `Scripts/release.sh`). The script checks the signature, hardened runtime,
-timestamp and app group of every nested bundle, Sparkle's helpers included, before packaging.
+profile (see the comments in `Scripts/release.sh`) and [uv](https://docs.astral.sh/uv/), which runs a
+pinned [dmgbuild](https://github.com/dmgbuild/dmgbuild) to lay out the DMG from `Scripts/dmg_settings.py`.
+The script checks the signature, hardened runtime, timestamp and app group of every nested bundle,
+Sparkle's helpers included, before packaging. One notarization covers both files: the DMG is submitted,
+and its ticket is stapled to the DMG and to a copy of the app before that is zipped.
 
 ### Updates
 

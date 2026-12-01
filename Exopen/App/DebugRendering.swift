@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import os
 import SwiftUI
 
 /// Renders the setup guide's pages and the toolbar animation's frames to PNG files, for checking them
@@ -7,10 +8,27 @@ import SwiftUI
 ///
 ///     open build/debug/Exopen.app --args -ExopenRenderOnboarding /tmp/onboarding
 ///
+/// and the DMG's window background and volume icon (`make dmg-art`):
+///
+///     open build/debug/Exopen.app --args -ExopenRenderDMGArt design/dmg \
+///         -ExopenDMGLogo design/logo/exopen-appicon-1024.svg
+///
 /// Debug builds only. The app quits when done.
 @MainActor
 enum DebugRendering {
     static func renderIfRequested(model: AppModel) -> Bool {
+        if let path = UserDefaults.standard.string(forKey: "ExopenRenderDMGArt") {
+            let folder = URL(filePath: path, directoryHint: .isDirectory)
+            do {
+                try DMGBackground.render(to: folder)
+                let logo = UserDefaults.standard.string(forKey: "ExopenDMGLogo") ?? ""
+                try DMGVolumeIcon.render(to: folder, logo: URL(filePath: logo))
+            } catch {
+                Logger(subsystem: "com.gicek.exopen", category: "debug-rendering")
+                    .error("Rendering the DMG art failed: \(error)")
+            }
+            return true
+        }
         guard let path = UserDefaults.standard.string(forKey: "ExopenRenderOnboarding") else { return false }
         let folder = URL(filePath: path, directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
