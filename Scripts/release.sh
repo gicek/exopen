@@ -9,6 +9,11 @@
 #
 # Nothing is uploaded; make publish (Scripts/publish.sh) puts build/dist on GitHub Releases.
 #
+# Release notes come from docs/release-notes/<version>: en.md and <lang>.md for each language in
+# Scripts/languages.py (make bump creates them from a template). The appcast carries all of them and
+# Sparkle shows the one in the app's language (Scripts/localize_appcast.py). dist warns when any are
+# missing or unedited; publish refuses.
+#
 # Each output folder gets BUILD_INFO (version, commit, Xcode, signing, notarization) and SHA256SUMS.
 # Intermediates (archive, export, DerivedData) go to build/intermediates and are rebuilt every run.
 #
@@ -69,6 +74,16 @@ profile=${NOTARY_PROFILE:-$(setting NOTARY_PROFILE)}
 profile=${profile:-Exopen}
 [[ -n $version && -n $build ]] || fail "Could not read the version from the build settings."
 [[ -n $team ]] || fail "Developer ID signing is not configured; see Config/Exopen.local.xcconfig.example."
+
+# Release notes in every language: present, edited (no TODO line from the template) and not empty.
+notes=$root/docs/release-notes/$version/en.md
+missing_notes=$(Scripts/localize_appcast.py --missing "$version")
+if $notarize && [[ -n $missing_notes ]]; then
+  echo "warning: Release notes for $version are missing, empty or unedited in: $missing_notes" \
+    "(docs/release-notes/$version; make bump creates them). The appcast leaves them out." >&2
+fi
+english_notes=true
+[[ " $missing_notes " == *" en "* ]] && english_notes=false
 identities=$(security find-identity -v -p codesigning)
 [[ $identities == *"Developer ID Application: "*"($team)"* ]] \
   || fail "No Developer ID Application certificate for team $team in the keychain."
@@ -201,13 +216,19 @@ ditto -c -k --keepParent "$app" "$zip"
 
 step "Signing the update and writing the appcast"
 # The appcast lists only this version; its download URL is the GitHub release that publish.sh creates.
+# Only the English notes go to generate_appcast, which embeds the .md file named like the archive (it
+# would turn Exopen-<version>.<lang>.md files into links to separately hosted notes); the translations
+# are added afterwards.
 feed=$work/appcast
 mkdir -p "$feed"
 cp "$zip" "$feed/"
-"$sparkle_bin/generate_appcast" --account "$key_account" --maximum-deltas 0 \
+$english_notes && cp "$notes" "$feed/${zip:t:r}.md"
+"$sparkle_bin/generate_appcast" --account "$key_account" --maximum-deltas 0 --embed-release-notes \
   --download-url-prefix "$repo_url/releases/download/v$version/" \
   --full-release-notes-url "$repo_url/releases" --link "$repo_url" \
   -o "$dist_dir/appcast.xml" "$feed"
+grep -q 'sparkle:edSignature=' "$dist_dir/appcast.xml" || fail "The appcast is not EdDSA-signed."
+$english_notes && Scripts/localize_appcast.py "$dist_dir/appcast.xml" "$version"
 write_info "$dist_dir" "yes (submission $submission)" "${zip:t}" appcast.xml
 
 step "Exopen $version ($build): signed and notarized"

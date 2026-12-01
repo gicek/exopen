@@ -2,8 +2,8 @@
 """Checks the string catalogs against the strings the compiler extracted from the code.
 
 Run after a Debug build (make check does both). Fails when a string in the code has no entry in its
-target's catalog, an entry lacks a translation into one of `languages` (unless marked "Don't
-translate"), or a catalog isn't written the way Xcode writes it. Lists catalog entries the code no
+target's catalog, an entry lacks a translation into one of the languages in Scripts/languages.py
+(unless marked "Don't translate"), or a catalog isn't written the way Xcode writes it. Lists catalog entries the code no
 longer uses, without failing.
 
     Scripts/check_strings.py [--fix] [derived-data-path]
@@ -16,7 +16,11 @@ import json
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
 root = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(root / "Scripts"))
+from languages import LANGUAGES as languages  # noqa: E402
+
 args = sys.argv[1:]
 fix = "--fix" in args
 args = [arg for arg in args if arg != "--fix"]
@@ -27,8 +31,6 @@ targets = {
     "ExopenFinderExtension": root / "FinderExtension/Localizable.xcstrings",
 }
 catalogs = [*targets.values(), root / "Exopen/Resources/InfoPlist.xcstrings"]
-# Every language the app ships besides the source language, en.
-languages = ["zh-Hans", "zh-Hant"]
 
 
 def xcode_json(value, level=0):

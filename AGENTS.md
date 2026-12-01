@@ -124,6 +124,10 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
   檔案夾, 設定, 工具列).
 - String catalogs stay in Xcode's own JSON format, which `make check` verifies; after editing one with a
   script, run `Scripts/check_strings.py --fix`.
+- The languages besides English are listed once, in `Scripts/languages.py`; the string check, the
+  release notes and `make bump` read them from there.
+- Release notes (`docs/release-notes/<version>`) are written in English and translated into every
+  language, with the app's own terms for its settings and menus (`设置 > 通用`, `設定 > 一般`).
 - Done means `make check` passes: tests, a warning-free build, and `Scripts/check_strings.py`.
 - Changes to the extension or launching also need a manual run (`make run`, then the Finder menu, the
   toolbar button and a shortcut), since none of that is covered by unit tests.

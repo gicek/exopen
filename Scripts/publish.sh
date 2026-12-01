@@ -7,8 +7,9 @@
 #
 # Before uploading anything it checks that build/dist is notarized, intact and built from HEAD with a
 # clean tree, that HEAD is on origin/main, that the version isn't released yet, and that the build number
-# (CFBundleVersion, which Sparkle compares) is higher than the published one. Needs gh, signed in with
-# write access to the repository.
+# (CFBundleVersion, which Sparkle compares) is higher than the published one, and that the release notes
+# (docs/release-notes/<version>) are written in every language and in the appcast. The GitHub release
+# shows the English notes. Needs gh, signed in with write access to the repository.
 set -euo pipefail
 
 root=${0:A:h:h}
@@ -34,6 +35,11 @@ step "Checking build/dist"
 (cd "$dist" && shasum -a 256 -c -s SHA256SUMS) || fail "build/dist doesn't match its SHA256SUMS."
 [[ $(info DIRTY) == no ]] || fail "build/dist was built with uncommitted changes."
 [[ $commit == $(git rev-parse HEAD) ]] || fail "build/dist was built from $commit, not HEAD; run make dist again."
+missing_notes=$(Scripts/localize_appcast.py --missing "$version")
+[[ -z $missing_notes ]] || fail "Release notes for $version are missing, empty or unedited in: $missing_notes" \
+  "(docs/release-notes/$version)."
+unlocalized=$(Scripts/localize_appcast.py --check "$dist/appcast.xml")
+[[ -z $unlocalized ]] || fail "appcast.xml has no release notes in: $unlocalized; run make dist again."
 grep -q "<sparkle:version>$build</sparkle:version>" "$dist/appcast.xml" \
   && grep -q "url=\"https://github.com/$repo/releases/download/v$version/${zip:t}\"" "$dist/appcast.xml" \
   || fail "appcast.xml doesn't announce Exopen $version ($build) from the v$version release."
@@ -52,7 +58,7 @@ fi
 
 step "Publishing Exopen $version ($build) as v$version"
 gh release create "v$version" "$zip" "$dist/appcast.xml" "$dist/SHA256SUMS" -R "$repo" \
-  --target "$commit" --title "Exopen $version" --generate-notes --latest
+  --target "$commit" --title "Exopen $version" --notes-file "docs/release-notes/$version/en.md" --latest
 
 step "Checking the feed"
 curl -fsSL "$feed_url" | grep -q "<sparkle:version>$build</sparkle:version>" \

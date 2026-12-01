@@ -27,7 +27,7 @@ DERIVED_PLUGINS := $(DERIVED_DATA)/Build/Products/Debug/Exopen.app/Contents/Plug
 UNREGISTER_DERIVED = pluginkit -r $(DERIVED_PLUGINS)/ExopenFinderExtension.appex 2>/dev/null; \
 	rm -rf $(DERIVED_PLUGINS); Scripts/unregister_apps.sh $(DERIVED_DATA)
 
-.PHONY: help project open build run fresh onboarding test check marks release dist publish logs clean
+.PHONY: help project open build run fresh onboarding test check marks bump release dist publish logs clean
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^##@/ { printf "\n%s\n", substr($$0, 5) } \
@@ -83,6 +83,9 @@ marks: ## Regenerate the logo, menu bar and toolbar images and the app icons (Sc
 	Scripts/make_marks.py
 
 ##@ Release (Developer ID; see README)
+
+bump: ## Next build number, and VERSION=x.y.z if given; creates release notes templates in every language
+	Scripts/bump_version.sh $(VERSION)
 
 release: test ## Signed, not notarized app and zip into build/release
 	Scripts/release.sh release

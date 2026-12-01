@@ -202,10 +202,14 @@ settings; the app shows a warning. Use a team for real use.
 ## Release
 
 ```sh
-make release   # Developer ID–signed app and zip in build/release
-make dist      # the same, notarized and stapled, with the signed appcast, in build/dist
-make publish   # upload build/dist as the GitHub release v<version>
+make bump VERSION=1.2.3   # set the version, raise the build number, create release notes templates
+                          # write the release notes in every language, then commit and push
+make dist                 # Developer ID–signed, notarized app and zip, with the signed appcast, in build/dist
+make publish              # upload build/dist as the GitHub release v<version>
 ```
+
+`make bump` without `VERSION` raises only the build number. `make release` builds a signed but not
+notarized app and zip in `build/release`, for testing.
 
 Both builds need a Developer ID Application certificate for the team in `Config/Exopen.local.xcconfig`
 and the EdDSA key that signs updates in the keychain (see below); `dist` also needs a notarytool keychain
@@ -222,9 +226,16 @@ keychain (account `ed25519`, or `SPARKLE_KEY_ACCOUNT`), whose public half is `SP
 or doesn't have a higher build number than the published one, then creates the release with the zip, the
 appcast and `SHA256SUMS`; from then on every copy of Exopen offers the update.
 
-To release, raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, commit and push, then
-run `make dist` and `make publish`. Keep a backup of the private key (`generate_keys -x <file>`, from
-Sparkle's `bin`): without it, existing copies can never be updated again.
+Keep a backup of the private key (`generate_keys -x <file>`, from Sparkle's `bin`): without it, existing
+copies can never be updated again.
+
+### Release notes
+
+Release notes are written in every language the app supports, one folder per version:
+`docs/release-notes/<version>/en.md` and `<lang>.md` for each language in `Scripts/languages.py`
+(`zh-Hans`, `zh-Hant`). The appcast embeds all of them, and the update window shows the notes in the
+app's language, or in English for other languages; the GitHub release shows the English notes. `make
+publish` refuses notes that are missing, empty or still the template, and `make dist` warns.
 
 ## Contributing
 
