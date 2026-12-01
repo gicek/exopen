@@ -23,20 +23,24 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         window.title = String(localized: "Welcome to Exopen")
         super.init(window: window)
         window.delegate = self
-        window.contentViewController = NSHostingController(rootView: OnboardingView(
+        let host = NSHostingController(rootView: OnboardingView(
             finish: { [weak self] in self?.finish() },
             openSettings: { [weak self] in
                 self?.finish()
                 self?.openSettings()
             }
         ).environment(model))
+        // The window has the guide's fixed size (set in show()); left to itself, the hosting controller
+        // would add the title bar's height on top of it.
+        host.sizingOptions = []
+        window.contentViewController = host
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     func show() {
-        if window?.isVisible != true { window?.center() }
+        if window?.isVisible != true { window?.center(contentSize: OnboardingView.size) }
         NSApp.activate()
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
@@ -111,6 +115,9 @@ struct OnboardingView: View {
             .padding(.vertical, 16)
         }
         .frame(width: Self.size.width, height: Self.size.height)
+        // The title bar is transparent and the content runs under it (fullSizeContentView): the window is
+        // the guide's size, not that plus a title bar.
+        .ignoresSafeArea()
         .task { await model.setup.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await model.setup.refresh() }
