@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Open the current Finder folder, or the selected items, in your terminal or editor: from the Finder context
-menu, the Finder toolbar, the menu bar, a global shortcut, or by dragging files. Exopen knows 50 terminals,
+menu, the Finder toolbar, the menu bar, a global shortcut, or by dragging files. Exopen knows 51 terminals,
 editors and agent apps, from Terminal, iTerm2 and Ghostty to VS Code, Cursor, Zed, the JetBrains IDEs,
 ChatGPT and Claude, and adds any other app in a few clicks.
 
