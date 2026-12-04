@@ -64,7 +64,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        if !model.settings.completedOnboarding { showOnboarding() }
+        if !model.settings.completedOnboarding {
+            showOnboarding()
+            // Turning the extension on is no permission, just a switch, so the first launch flips it: the
+            // context menu and toolbar button are what Exopen is for. The guide shows the switch, already on.
+            Task { await model.setup.enableExtension(showsSystemSettingsOnFailure: false) }
+        }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

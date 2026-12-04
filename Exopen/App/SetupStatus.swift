@@ -112,11 +112,13 @@ final class SetupStatus {
     }
 
     /// Turns the Finder extension on; falls back to the system's extension settings if that didn't work.
-    func enableExtension() async {
+    /// Without the fallback when nobody asked: the first launch turns it on by itself, and the setup guide
+    /// shows the switch for a second try.
+    func enableExtension(showsSystemSettingsOnFailure: Bool = true) async {
         isEnablingExtension = true
         defer { isEnablingExtension = false }
         _ = await FinderExtension.setEnabled(true)
         await waitForExtension()
-        if !extensionEnabled { FinderExtension.showSystemSettings() }
+        if !extensionEnabled && showsSystemSettingsOnFailure { FinderExtension.showSystemSettings() }
     }
 }
