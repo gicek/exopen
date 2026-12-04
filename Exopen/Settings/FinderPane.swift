@@ -71,11 +71,12 @@ struct FinderPane: View {
             .onMove { model.settings.menuItems.move(fromOffsets: $0, toOffset: $1) }
         }
         .listStyle(.bordered(alternatesRowBackgrounds: true))
-        .frame(height: 170)
+        // As tall as its rows, so it never needs to scroll: a list inside a form can't.
+        .settingsListHeight(rows: model.settings.menuItems.count)
         .overlay(alignment: .bottomLeading) {
             if model.settings.menuItems.isEmpty {
                 // Ends on the + button below the list.
-                EmptyListArrow().offset(x: -8, y: 14)
+                EmptyListArrow().offset(EmptyListArrow.offset)
             }
         }
     }

@@ -41,13 +41,13 @@ enum DebugRendering {
         let emptyList = VStack(alignment: .leading, spacing: 8) {
             RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .controlBackgroundColor))
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
-                .frame(height: 170)
-                .overlay(alignment: .bottomLeading) { EmptyListArrow().offset(x: -8, y: 14) }
+                .settingsListHeight(rows: 0)
+                .overlay(alignment: .bottomLeading) { EmptyListArrow().offset(EmptyListArrow.offset) }
             ListEditButtons(canRemove: false, remove: {}) { Image(systemName: "plus") }
         }
         .padding(20)
         .environment(model)
-        save(emptyList, size: CGSize(width: 560, height: 260), to: folder.appending(path: "empty-menu-items.png"))
+        save(emptyList, size: CGSize(width: 560, height: 180), to: folder.appending(path: "empty-menu-items.png"))
 
         // The drop panel, idle and with a drag over its first item.
         let entries = model.menuEntries()

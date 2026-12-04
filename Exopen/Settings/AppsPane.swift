@@ -7,12 +7,14 @@ struct AppsPane: View {
     @State private var selectedApp: String?
     @State private var editingCommand: CommandAction?
     @State private var editingApp: AppDescriptor?
+    @State private var showsAllCommands = false
+    @State private var showsAllApps = false
 
     var body: some View {
         Form {
             Section {
                 List(selection: $selectedCommand) {
-                    ForEach(model.settings.commands) { command in
+                    ForEach(SettingsList.visible(model.settings.commands, isExpanded: showsAllCommands)) { command in
                         HStack {
                             AppIcon(app: model.catalog.app(id: command.terminalID))
                             Text(command.name)
@@ -24,9 +26,12 @@ struct AppsPane: View {
                     }
                 }
                 .listStyle(.bordered(alternatesRowBackgrounds: true))
-                .frame(height: 110)
+                .settingsListHeight(rows: SettingsList.visible(model.settings.commands, isExpanded: showsAllCommands).count)
                 .onDoubleClick(of: selectedCommand) { id in editingCommand = model.catalog.command(id: id) }
-                ListEditButtons(canRemove: selectedCommand != nil) {
+                ListEditButtons(
+                    canRemove: selectedCommand != nil,
+                    expansion: ListExpansion(count: model.settings.commands.count, isExpanded: $showsAllCommands)
+                ) {
                     if let selectedCommand { model.removeCommand(id: selectedCommand) }
                     selectedCommand = nil
                 } add: {
@@ -45,7 +50,7 @@ struct AppsPane: View {
 
             Section {
                 List(selection: $selectedApp) {
-                    ForEach(model.settings.customApps) { app in
+                    ForEach(SettingsList.visible(model.settings.customApps, isExpanded: showsAllApps)) { app in
                         HStack {
                             AppIcon(app: app)
                             Text(app.name)
@@ -57,9 +62,12 @@ struct AppsPane: View {
                     }
                 }
                 .listStyle(.bordered(alternatesRowBackgrounds: true))
-                .frame(height: 110)
+                .settingsListHeight(rows: SettingsList.visible(model.settings.customApps, isExpanded: showsAllApps).count)
                 .onDoubleClick(of: selectedApp) { id in editingApp = model.catalog.app(id: id) }
-                ListEditButtons(canRemove: selectedApp != nil) {
+                ListEditButtons(
+                    canRemove: selectedApp != nil,
+                    expansion: ListExpansion(count: model.settings.customApps.count, isExpanded: $showsAllApps)
+                ) {
                     if let selectedApp { model.removeCustomApp(id: selectedApp) }
                     selectedApp = nil
                 } add: {
@@ -108,6 +116,11 @@ struct AppsPane: View {
         }
         .formStyle(.grouped)
         .task { await model.refreshDiscoveredApps() }
+        // A new item goes at the end, which a collapsed list hides; a hidden selection can't be removed.
+        .onChange(of: model.settings.commands.count) { old, new in if new > old { showsAllCommands = true } }
+        .onChange(of: model.settings.customApps.count) { old, new in if new > old { showsAllApps = true } }
+        .onChange(of: showsAllCommands) { selectedCommand = nil }
+        .onChange(of: showsAllApps) { selectedApp = nil }
         .sheet(item: $editingCommand) { command in
             CommandEditor(command: command, isNew: model.catalog.command(id: command.id) == nil)
         }

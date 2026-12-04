@@ -111,11 +111,44 @@ extension AppModel {
     }
 }
 
-/// The + and − buttons under a list, in the style of System Settings.
+/// The editable lists in Settings (menu items, commands, custom apps) are as tall as their rows, and four
+/// rows when they have fewer. They never scroll: a list inside a form can't (SwiftUI turns its scrolling
+/// off), and a scrolling list in a scrolling page is poor form anyway. The menu items are limited
+/// (`ExopenSettings.maxMenuItems`); the other lists show their first four rows until they are expanded.
+enum SettingsList {
+    /// A row of a bordered list with a 16 pt icon, as AppKit lays it out.
+    static let rowHeight: CGFloat = 24
+    static let minRows = 4
+
+    static func height(rows count: Int) -> CGFloat {
+        CGFloat(max(count, minRows)) * rowHeight
+    }
+
+    /// The rows of a collapsible list: all of them when expanded, otherwise the first four.
+    static func visible<Item>(_ items: [Item], isExpanded: Bool) -> [Item] {
+        isExpanded ? items : Array(items.prefix(minRows))
+    }
+}
+
+extension View {
+    func settingsListHeight(rows count: Int) -> some View {
+        frame(height: SettingsList.height(rows: count))
+    }
+}
+
+/// Whether a collapsible list shows all of its `count` rows.
+struct ListExpansion {
+    let count: Int
+    @Binding var isExpanded: Bool
+}
+
+/// The + and − buttons under a list, in the style of System Settings, and Show All or Show Less at the
+/// other end for a collapsible list with more than four rows.
 struct ListEditButtons<AddMenu: View>: View {
     let canRemove: Bool
     /// Why − is disabled although something is selected; shown as its tooltip.
     var removeHelp: String? = nil
+    var expansion: ListExpansion? = nil
     let remove: () -> Void
     @ViewBuilder let add: () -> AddMenu
 
@@ -130,6 +163,17 @@ struct ListEditButtons<AddMenu: View>: View {
             .disabled(!canRemove)
             .help(removeHelp ?? "")
             Spacer()
+            if let expansion, expansion.count > SettingsList.minRows {
+                Button {
+                    expansion.isExpanded.toggle()
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(expansion.isExpanded ? String(localized: "Show Less") : String(localized: "Show All (\(expansion.count))"))
+                        Image(systemName: expansion.isExpanded ? "chevron.up" : "chevron.down").imageScale(.small)
+                    }
+                }
+                .foregroundStyle(.secondary)
+            }
         }
         .buttonStyle(.borderless)
     }
@@ -138,10 +182,15 @@ struct ListEditButtons<AddMenu: View>: View {
 /// A hand-drawn arrow from the middle of an empty list down to its + button: where to start.
 /// The overlay's bottom-left corner sits on the + button.
 struct EmptyListArrow: View {
-    static let size = CGSize(width: 230, height: 150)
+    /// The drawing below is 230 × 150 pt; scaled to fit the four rows of an empty list.
+    static let scale: CGFloat = 0.6
+    static let size = CGSize(width: 230 * scale, height: 150 * scale)
+    /// From the list's bottom-left corner, so that the arrowhead ends on the + button under it.
+    static let offset = CGSize(width: 0, height: 10)
 
     var body: some View {
         Canvas { context, _ in
+            context.scaleBy(x: Self.scale, y: Self.scale)
             var line = Path()
             line.move(to: CGPoint(x: 222, y: 16))
             line.addCurve(to: CGPoint(x: 164, y: 24), control1: CGPoint(x: 204, y: 9), control2: CGPoint(x: 182, y: 12))
@@ -157,7 +206,7 @@ struct EmptyListArrow: View {
             head.addLine(to: CGPoint(x: 32, y: 128))
 
             let ink = GraphicsContext.Shading.color(.primary.opacity(0.55))
-            let pen = StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)
+            let pen = StrokeStyle(lineWidth: 1.8 / Self.scale, lineCap: .round, lineJoin: .round)
             context.stroke(line, with: ink, style: pen)
             context.stroke(head, with: ink, style: pen)
         }
