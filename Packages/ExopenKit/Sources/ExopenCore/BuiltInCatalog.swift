@@ -51,6 +51,8 @@ public enum BuiltInCatalog {
         // Declares no document types but opens a folder handed to it (checked with open -a, December 2026).
         .terminal("kero", "Kero", "sh.kero"),
         .terminal("cmux", "cmux", "com.cmuxterm.app"),
+        // Opens each folder in a new tab (its Info.plist accepts public.item; its scripting dictionary's open).
+        .terminal("rex", "Rex", "com.superlogical.rex"),
         // Discontinued (archived November 2026); kept for existing installs.
         .terminal("hyper", "Hyper", "co.zeit.hyper"),
     ]

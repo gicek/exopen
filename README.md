@@ -56,7 +56,7 @@ Chinese, following the system language.
 
 | | |
 | --- | --- |
-| Terminals | Terminal, iTerm2, Ghostty, Warp, WezTerm, kitty, Alacritty, Rio, Tabby, Kaku, Kero, cmux, Hyper |
+| Terminals | Terminal, iTerm2, Ghostty, Warp, WezTerm, kitty, Alacritty, Rio, Tabby, Kaku, Kero, cmux, Rex, Hyper |
 | Run commands | Terminal, iTerm2, WezTerm, kitty, Alacritty, Rio |
 | AI editors | Cursor, Devin (formerly Windsurf), Antigravity IDE, Kiro, Trae, Qoder, CodeBuddy |
 | Editors | Visual Studio Code (and Insiders), VSCodium, Positron, Zed, Sublime Text, Xcode, Nova, BBEdit, CotEditor, TextMate, MacVim, Emacs, Typora, quiet.md, MiaoYan (Markdown files only), TextEdit (files only) |
