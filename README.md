@@ -38,6 +38,9 @@ Chinese, following the system language.
 | <img src="docs/screenshots/context-menu.png" width="420" alt="Exopen's items at the end of the Finder context menu: Open in Terminal, Open in Zed, Open in Typora and Copy Path"> | <img src="docs/screenshots/drag-and-drop.png" width="420" alt="While a file is dragged, Exopen's apps appear in a column beside the Finder window, ready to drop the file on"> |
 
 - **Finder context menu and toolbar button**, with your chosen items and an optional Exopen submenu.
+  The context menu covers the startup disk only: on external drives and other volumes, use the toolbar
+  button, drag and drop or a shortcut. (Finder would otherwise replace those drives' sidebar icons with
+  Exopen's.)
 - **Drag and drop**: while you drag files, the items appear beside the Finder window; drop the files on one
   to open them there. Finger drags on a touch screen work too: their items appear beside Finder's front
   window while Finder is active, since macOS doesn't tell other apps where a touch began. No permission
