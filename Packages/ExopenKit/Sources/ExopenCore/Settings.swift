@@ -69,16 +69,31 @@ public struct ExopenSettings: Codable, Sendable, Equatable {
         return settings
     }
 
+    /// The most items the menu takes: keeps the context menu short and the drop panel on the screen. A
+    /// longer list saved by an earlier version is kept as it is; it only takes no more.
+    public static let maxMenuItems = 8
+
+    public var canAddMenuItem: Bool { menuItems.count < Self.maxMenuItems }
+
+    /// Adds an item at the end of the menu, unless it is listed already or the menu is full.
+    @discardableResult
+    public mutating func addMenuItem(_ action: ActionID) -> Bool {
+        guard canAddMenuItem, !menuItems.contains(action) else { return false }
+        menuItems.append(action)
+        return true
+    }
+
     /// Keeps a newly chosen default in the Finder menu. A default that is already listed changes nothing.
     /// Otherwise it takes the previous default's place, or goes at the end when that wasn't listed either,
-    /// so choosing a terminal and an editor in the setup guide leaves exactly those two.
+    /// so choosing a terminal and an editor in the setup guide leaves exactly those two. A full menu
+    /// (``maxMenuItems``) takes no new item at the end.
     public mutating func includeNewDefaults(comparedTo previous: ExopenSettings) {
         let changed = [(defaultTerminalID, previous.defaultTerminalID), (defaultEditorID, previous.defaultEditorID)]
         for case let (id?, old) in changed where id != old && !menuItems.contains(.app(id)) {
             if let old, let index = menuItems.firstIndex(of: .app(old)) {
                 menuItems[index] = .app(id)
             } else {
-                menuItems.append(.app(id))
+                addMenuItem(.app(id))
             }
         }
     }

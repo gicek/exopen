@@ -26,7 +26,7 @@ struct FinderPane: View {
             } header: {
                 Text("Menu Items")
             } footer: {
-                Text("Also used by the Exopen toolbar button. Drag to reorder. A new default terminal or editor replaces the previous one here.")
+                Text("Up to \(ExopenSettings.maxMenuItems) items. Also used by the Exopen toolbar button. Drag to reorder. A new default terminal or editor replaces the previous one here.")
                     .foregroundStyle(.secondary)
             }
 
@@ -86,7 +86,7 @@ struct FinderPane: View {
         return Menu {
             ForEach(available, id: \.self) { action in
                 Button {
-                    model.settings.menuItems.append(action)
+                    model.settings.addMenuItem(action)
                 } label: {
                     Text(model.title(for: action))
                 }
@@ -96,6 +96,7 @@ struct FinderPane: View {
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
-        .disabled(available.isEmpty)
+        .disabled(available.isEmpty || !model.settings.canAddMenuItem)
+        .help(model.settings.canAddMenuItem ? "" : String(localized: "The menu takes up to \(ExopenSettings.maxMenuItems) items. Remove one to add another."))
     }
 }

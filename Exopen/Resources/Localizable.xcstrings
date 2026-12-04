@@ -257,22 +257,6 @@
         }
       }
     },
-    "Also used by the Exopen toolbar button. Drag to reorder. A new default terminal or editor replaces the previous one here." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exopen 工具栏按钮也使用这些项目。拖移可调整顺序。更换默认终端或编辑器时，新的会替换掉这里原来的那一项。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exopen 工具列按鈕也會使用這些項目。拖移可調整順序。更換預設終端機或編輯器時，新的會取代這裡原本的那一項。"
-          }
-        }
-      }
-    },
     "Application" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2260,6 +2244,22 @@
         }
       }
     },
+    "The menu takes up to %lld items. Remove one to add another." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单最多包含 %lld 项。移除一项后才能再添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選單最多包含 %lld 項。移除一項後才能再加入。"
+          }
+        }
+      }
+    },
     "The script failed." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2448,6 +2448,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未知的預留位置 {%@}。"
+          }
+        }
+      }
+    },
+    "Up to %lld items. Also used by the Exopen toolbar button. Drag to reorder. A new default terminal or editor replaces the previous one here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多 %lld 项。Exopen 工具栏按钮也使用这些项目。拖移可调整顺序。更换默认终端或编辑器时，新的会替换掉这里原来的那一项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多 %lld 項。Exopen 工具列按鈕也會使用這些項目。拖移可調整順序。更換預設終端機或編輯器時，新的會取代這裡原本的那一項。"
           }
         }
       }

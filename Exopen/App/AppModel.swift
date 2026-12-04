@@ -122,7 +122,7 @@ final class AppModel {
 
     func addCustomApp(_ app: AppDescriptor) {
         settings.customApps.append(app)
-        settings.menuItems.append(.app(app.id))
+        settings.addMenuItem(.app(app.id))
         discovered.removeAll { app.bundleIdentifiers.contains($0.bundleIdentifier) }
         refreshInstalledApps()
     }
@@ -151,7 +151,7 @@ final class AppModel {
             settings.commands[index] = command
         } else {
             settings.commands.append(command)
-            settings.menuItems.append(.command(command.id))
+            settings.addMenuItem(.command(command.id))
         }
     }
 

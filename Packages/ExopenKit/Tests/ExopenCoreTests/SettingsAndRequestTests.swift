@@ -85,6 +85,47 @@ struct SettingsTests {
         #expect(unchanged.menuItems.isEmpty, "removing items isn't undone when the defaults stay")
     }
 
+    @Test func theMenuTakesEightItems() {
+        var settings = ExopenSettings(menuItems: [])
+        for index in 0..<ExopenSettings.maxMenuItems {
+            let added = settings.addMenuItem(.app("app\(index)"))
+            #expect(added)
+        }
+        #expect(settings.menuItems.count == 8)
+        #expect(!settings.canAddMenuItem)
+        let oneMore = settings.addMenuItem(.app("one-more"))
+        #expect(!oneMore)
+        #expect(settings.menuItems.count == 8)
+
+        settings.menuItems.removeLast()
+        let listed = settings.addMenuItem(.app("app0"))
+        #expect(!listed, "already listed")
+        let command = settings.addMenuItem(.command("c1"))
+        #expect(command)
+    }
+
+    @Test func aFullMenuSwapsDefaultsButTakesNoNewOne() {
+        let full = (0..<ExopenSettings.maxMenuItems).map { ActionID.app("app\($0)") }
+        let before = ExopenSettings(defaultTerminalID: "app0", menuItems: full)
+        var swapped = before
+        swapped.defaultTerminalID = "ghostty"
+        swapped.includeNewDefaults(comparedTo: before)
+        #expect(swapped.menuItems == [.app("ghostty")] + full.dropFirst(), "takes the old default's place")
+
+        let unlisted = ExopenSettings(defaultTerminalID: "terminal", menuItems: full)
+        var after = unlisted
+        after.defaultTerminalID = "ghostty"
+        after.includeNewDefaults(comparedTo: unlisted)
+        #expect(after.menuItems == full, "no room at the end")
+    }
+
+    @Test func aLongerSavedMenuIsKept() throws {
+        let items = (0..<10).map { "\"app:app\($0)\"" }.joined(separator: ",")
+        let settings = try JSONDecoder().decode(ExopenSettings.self, from: Data("{\"menuItems\":[\(items)]}".utf8))
+        #expect(settings.menuItems.count == 10)
+        #expect(!settings.canAddMenuItem)
+    }
+
     @Test func resolvingFollowsTheDefaults() throws {
         var settings = ExopenSettings()
         settings.defaultTerminalID = "ghostty"
