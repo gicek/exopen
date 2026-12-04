@@ -65,10 +65,10 @@ final class FinderMenuController {
         }
     }
 
-    /// Every mounted volume, so the menu shows up everywhere, external drives included.
+    /// Only "/", never a volume's own root: Finder draws the containing app's icon in the sidebar for every
+    /// folder registered here (meant for a sync app's folder), which replaced the icons of external drives.
     private static func watchMountedVolumes() {
-        let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
-        FIFinderSyncController.default().directoryURLs = Set(volumes + [URL(filePath: "/")])
+        FIFinderSyncController.default().directoryURLs = [URL(filePath: "/")]
     }
 
     func makeMenu(isContextMenu: Bool) -> NSMenu? {
