@@ -50,6 +50,11 @@ struct GeneralPane: View {
             }
 
             Section {
+                LabeledContent(String(localized: "Setup Guide")) {
+                    Button(String(localized: "Open")) {
+                        (NSApp.delegate as? AppDelegate)?.showOnboarding()
+                    }
+                }
                 LabeledContent {
                     HStack {
                         Text(Bundle.main.versionDescription)
@@ -129,15 +134,7 @@ private struct SetupSection: View {
                 .foregroundStyle(.orange)
             }
         } header: {
-            HStack {
-                Text("Setup")
-                Spacer()
-                Button(String(localized: "Setup Guide")) {
-                    (NSApp.delegate as? AppDelegate)?.showOnboarding()
-                }
-                .buttonStyle(.link)
-                .font(.callout)
-            }
+            Text("Setup")
         }
         .task { await model.setup.refresh() }
     }
