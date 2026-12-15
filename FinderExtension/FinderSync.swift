@@ -65,14 +65,16 @@ final class FinderMenuController {
         }
     }
 
-    /// Only "/", never a volume's own root: Finder draws the containing app's icon in the sidebar for every
-    /// folder registered here (meant for a sync app's folder), which replaced the icons of external drives.
+    /// Every mounted volume's root, so the context menu shows up on external drives, disk images and network
+    /// volumes too: Finder offers it only on a volume whose root is registered. Registering folders inside a
+    /// volume instead of its root was tried and brings no menu. The toolbar button needs no registered folder.
     ///
-    /// The price is the context menu on other volumes: Finder offers it only on a volume whose root is
-    /// registered, so "/" covers the startup disk alone. Registering folders inside a volume instead of its
-    /// root was tried and brings no menu. The toolbar button needs no registered folder and works everywhere.
+    /// Finder draws the containing app's icon in the sidebar for every folder registered here (meant for a
+    /// sync app's folder). The app's Info.plist names a drive symbol (`CFBundleSymbolName` in `project.yml`),
+    /// which Finder draws instead, so the volumes still look like drives. Keep the two together.
     private static func watchMountedVolumes() {
-        FIFinderSyncController.default().directoryURLs = [URL(filePath: "/")]
+        let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
+        FIFinderSyncController.default().directoryURLs = Set(volumes + [URL(filePath: "/")])
     }
 
     func makeMenu(isContextMenu: Bool) -> NSMenu? {

@@ -68,6 +68,11 @@ is in [README.md](README.md); this file holds the rules that keep it that way.
   `SetupStatus` treats "on but no process" as broken, repairs it (off and on again, as System Settings
   would) on launch and when a watched extension process exits, at most twice in ten minutes, and offers
   Repair in Settings and the menu bar. Keep that path when changing setup code.
+- **Sidebar icons.** Finder offers the context menu only on volumes whose root the extension registers,
+  and draws the containing app's icon in the sidebar for every registered folder, unless the app's
+  Info.plist names a symbol (`CFBundleIcons` > `CFBundlePrimaryIcon` > `CFBundleSymbolName`), which it
+  draws instead. So the extension registers every mounted volume and the app names `externaldrive`.
+  Remove neither without the other: without the symbol, external drives show Exopen's icon in the sidebar.
 - **Drag detection** (`FileDragDetector`): a global mouse monitor only wakes the check; a change of the drag
   pasteboard holding file URLs decides. Mouse monitors need no permission, keyboard monitors would: don't
   add one. A finger drag on a touch screen sends no mouse events, so a timer also watches the drag

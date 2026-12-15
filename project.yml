@@ -68,6 +68,13 @@ targets:
         NSHumanReadableCopyright: "© 2026 gicek"
         NSAppleEventsUsageDescription: Exopen asks Finder for the selected items, and drives Terminal and iTerm2 to run your commands.
         ExopenAppGroup: $(EXOPEN_APP_GROUP)
+        # Finder draws this symbol, instead of the app icon, in its sidebar for every volume the Finder
+        # extension registers: with it, external drives look like drives there. The icon name repeats
+        # ASSETCATALOG_COMPILER_APPICON_NAME, so that this dictionary doesn't hide the app icon.
+        CFBundleIcons:
+          CFBundlePrimaryIcon:
+            CFBundleIconName: AppIcon
+            CFBundleSymbolName: externaldrive
         # Sparkle updates. The feed URL is compiled into every release: never change it.
         SUFeedURL: https://github.com/gicek/exopen/releases/latest/download/appcast.xml
         SUPublicEDKey: $(SPARKLE_PUBLIC_ED_KEY)
