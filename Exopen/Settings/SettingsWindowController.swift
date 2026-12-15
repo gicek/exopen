@@ -2,24 +2,21 @@ import AppKit
 import ExopenCore
 import SwiftUI
 
-/// The settings window: a toolbar-style tab view whose panes are SwiftUI forms. The window resizes to
-/// each pane, keeping its top edge in place, like the system's own settings windows.
+/// The settings window: ``SettingsView`` under a transparent title bar, so the sidebar runs from the top
+/// edge of the window to the bottom. Its size is fixed; a pane longer than the window scrolls.
 @MainActor
 final class SettingsWindowController: NSWindowController {
-    private let model: AppModel
-    private let tabs = SettingsTabViewController()
-
     init(model: AppModel, updates: UpdateController) {
-        self.model = model
-        tabs.tabStyle = .toolbar
-        tabs.addPane(String(localized: "General"), symbol: "gearshape", height: 520, GeneralPane().environment(model).environment(updates))
-        tabs.addPane(String(localized: "Finder"), symbol: "folder", height: 620, FinderPane().environment(model))
-        tabs.addPane(String(localized: "Shortcuts"), symbol: "keyboard", height: 300, ShortcutsPane().environment(model))
-        tabs.addPane(String(localized: "Apps"), symbol: "square.grid.2x2", height: 620, AppsPane().environment(model))
+        let content = NSHostingController(rootView: SettingsView().environment(model).environment(updates))
+        // The window has the size (see center(contentSize:)); the view fills it.
+        content.sizingOptions = []
 
-        let window = NSWindow(contentViewController: tabs)
-        window.styleMask = [.titled, .closable]
-        window.toolbarStyle = .preference
+        let window = NSWindow(contentViewController: content)
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        // Not shown, but the window's name for accessibility and Mission Control.
+        window.title = String(localized: "Settings")
         window.setFrameAutosaveName("Settings")
         super.init(window: window)
     }
@@ -28,9 +25,7 @@ final class SettingsWindowController: NSWindowController {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     func show() {
-        if window?.isVisible != true, let pane = tabs.tabViewItems[tabs.selectedTabViewItemIndex].viewController {
-            window?.center(contentSize: pane.preferredContentSize)
-        }
+        if window?.isVisible != true { window?.center(contentSize: SettingsView.size) }
         NSApp.activate()
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
@@ -50,29 +45,5 @@ extension NSWindow {
         guard let target else { return }
         let size = frameRect(forContentRect: NSRect(origin: .zero, size: contentSize)).size
         setFrame(NSRect(origin: WindowPlacement.centeredOrigin(size: size, in: target.visibleFrame), size: size), display: false)
-    }
-}
-
-@MainActor
-private final class SettingsTabViewController: NSTabViewController {
-    static let width: CGFloat = 640
-
-    func addPane(_ title: String, symbol: String, height: CGFloat, _ view: some View) {
-        let controller = NSHostingController(rootView: view.frame(width: Self.width, height: height))
-        controller.title = title
-        controller.preferredContentSize = NSSize(width: Self.width, height: height)
-        let item = NSTabViewItem(viewController: controller)
-        item.label = title
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
-        addTabViewItem(item)
-    }
-
-    override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
-        super.tabView(tabView, didSelect: tabViewItem)
-        guard let window = view.window, let size = tabViewItem?.viewController?.preferredContentSize else { return }
-        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
-        frame.origin.x = window.frame.minX
-        frame.origin.y = window.frame.maxY - frame.height
-        window.setFrame(frame, display: true, animate: window.isVisible)
     }
 }
