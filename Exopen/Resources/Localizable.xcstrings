@@ -1121,6 +1121,9 @@
         }
       }
     },
+    "GitHub" : {
+      "shouldTranslate" : false
+    },
     "Group items in an Exopen submenu" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2224,6 +2227,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %1$lld 步，共 %2$lld 步"
+          }
+        }
+      }
+    },
+    "Support" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支援"
           }
         }
       }

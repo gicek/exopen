@@ -4,6 +4,10 @@ import SwiftUI
 struct AboutPane: View {
     @Environment(UpdateController.self) private var updates
 
+    private static let repository = URL(string: "https://github.com/gicek/exopen")!
+    private static let supportAddress = "kk@gicek.com"
+    private static let supportMail = URL(string: "mailto:\(supportAddress)")!
+
     var body: some View {
         @Bindable var updates = updates
         Form {
@@ -24,6 +28,15 @@ struct AboutPane: View {
                     }
                 }
                 .padding(.vertical, 6)
+            }
+
+            Section {
+                LabeledContent(String(localized: "GitHub")) {
+                    Link(destination: Self.repository) { Text(verbatim: "gicek/exopen") }
+                }
+                LabeledContent(String(localized: "Support")) {
+                    Link(destination: Self.supportMail) { Text(verbatim: Self.supportAddress) }
+                }
             }
 
             Section(String(localized: "Updates")) {
