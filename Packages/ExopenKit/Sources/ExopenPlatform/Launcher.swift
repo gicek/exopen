@@ -19,10 +19,21 @@ public struct Launcher {
         switch plan {
         case .openDocuments(let application, let documents):
             Self.logger.info("Open \(documents.count) item(s) with \(application.lastPathComponent, privacy: .public)")
+            // Allowed to prompt, Launch Services first asks Finder to resolve iCloud conflicts for a
+            // document in iCloud Drive and waits without limit for an answer that may never come,
+            // which also blocks every later open of this process. So the first attempt is silent, and
+            // prompts (Gatekeeper's, say) are allowed only once that failed.
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.activates = true
+            configuration.promptsUserIfNeeded = false
             do {
-                _ = try await NSWorkspace.shared.open(documents, withApplicationAt: application, configuration: configuration)
+                do {
+                    _ = try await NSWorkspace.shared.open(documents, withApplicationAt: application, configuration: configuration)
+                } catch {
+                    Self.logger.info("Silent open failed, retrying with prompts")
+                    configuration.promptsUserIfNeeded = true
+                    _ = try await NSWorkspace.shared.open(documents, withApplicationAt: application, configuration: configuration)
+                }
             } catch {
                 throw .workspace(application: application.lastPathComponent, underlying: error.localizedDescription)
             }
